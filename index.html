@@ -111,7 +111,30 @@
               <p class="eyebrow">02 // CONDIÇÃO</p>
               <h2>Recursos</h2>
             </div>
-            <span class="eyebrow">ATUAL / MÁX.</span>
+            <div class="resource-heading-actions">
+              <span class="eyebrow">ATUAL / MÁX. AUTO</span>
+              <button
+                id="vital-bonus-toggle"
+                class="button button-subtle vital-bonus-toggle"
+                type="button"
+                aria-expanded="false"
+                aria-controls="vital-bonus-fields"
+              >Bônus +</button>
+            </div>
+          </div>
+          <div id="vital-bonus-fields" class="vital-bonus-fields" hidden>
+            <label class="field">
+              <span>PV extra</span>
+              <input id="pv-bonus" type="number" step="1" value="0" data-vital-bonus="pvBonus">
+            </label>
+            <label class="field">
+              <span>PE extra</span>
+              <input id="pe-bonus" type="number" step="1" value="0" data-vital-bonus="peBonus">
+            </label>
+            <label class="field">
+              <span>SAN extra</span>
+              <input id="san-bonus" type="number" step="1" value="0" data-vital-bonus="sanBonus">
+            </label>
           </div>
           <div id="vitals-list" class="vitals-list"></div>
         </section>

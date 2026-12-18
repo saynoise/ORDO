@@ -7,6 +7,7 @@ import {
   calculateMovement,
   calculatePePerTurnLimit,
   calculateSkillBonus,
+  calculateStatusMaximos,
 } from "./rules.js";
 import {
   DAMAGE_DIE_SIDES,
@@ -36,7 +37,15 @@ const DEFAULT_SHEET = {
   nex: 5,
   attributes: { AGI: 1, FOR: 1, INT: 1, PRE: 1, VIG: 1 },
   skills: {},
-  bonuses: { defense: 0, block: 0, dodge: 0, movement: 0 },
+  bonuses: {
+    defense: 0,
+    block: 0,
+    dodge: 0,
+    movement: 0,
+    pvBonus: 0,
+    peBonus: 0,
+    sanBonus: 0,
+  },
   vitals: {
     pv: { current: 21, max: 21 },
     pe: { current: 3, max: 3 },
@@ -62,9 +71,9 @@ const TOAST_DURATION_MS = 2200;
 const TOAST_FADE_MS = 260;
 
 const VITALS = [
-  { id: "pv", name: "PV", label: "Pontos de vida" },
-  { id: "pe", name: "PE", label: "Pontos de esforço" },
-  { id: "san", name: "SAN", label: "Sanidade" },
+  { id: "pv", name: "PV", label: "Pontos de vida", bonusId: "pvBonus" },
+  { id: "pe", name: "PE", label: "Pontos de esforço", bonusId: "peBonus" },
+  { id: "san", name: "SAN", label: "Sanidade", bonusId: "sanBonus" },
 ];
 
 const TRAINING_LABELS = {
@@ -77,6 +86,8 @@ const TRAINING_LABELS = {
 const toastRegion = document.querySelector("#toast-region");
 const attributesGrid = document.querySelector("#attributes-grid");
 const attributesToggle = document.querySelector("#attributes-toggle");
+const vitalBonusToggle = document.querySelector("#vital-bonus-toggle");
+const vitalBonusFields = document.querySelector("#vital-bonus-fields");
 const vitalsList = document.querySelector("#vitals-list");
 const skillsList = document.querySelector("#skills-list");
 const skillSearch = document.querySelector("#skill-search");
@@ -95,6 +106,7 @@ const webhookInput = document.querySelector("#webhook-url");
 let discordWebhookUrl = "";
 let queuedToast = null;
 let attributesEditing = false;
+let vitalBonusesEditing = false;
 const collapsedRituals = new Set();
 const toastTimers = new WeakMap();
 
@@ -216,9 +228,6 @@ function normalizeSheet(value) {
         `${id.toUpperCase()} maximum`,
         defaults.max,
       );
-      if (current > max) {
-        throw new RangeError(`${id.toUpperCase()} current cannot exceed its maximum.`);
-      }
       return [id, { ...vital, current, max }];
     }),
   );
@@ -374,6 +383,25 @@ function normalizeSheet(value) {
   if (!Number.isInteger(nex) || nex < 5 || nex > 99) {
     throw new RangeError("NEX must be an integer between 5 and 99.");
   }
+  const statusMaximos = calculateStatusMaximos({
+    classId,
+    nex,
+    attributes: normalizedAttributes,
+    bonuses,
+  });
+  const calculatedVitals = Object.fromEntries(
+    VITALS.map(({ id }) => {
+      const max = statusMaximos[`${id}Max`];
+      return [
+        id,
+        {
+          ...normalizedVitals[id],
+          current: Math.min(normalizedVitals[id].current, max),
+          max,
+        },
+      ];
+    }),
+  );
 
   return {
     ...DEFAULT_SHEET,
@@ -389,7 +417,7 @@ function normalizeSheet(value) {
     attributes: normalizedAttributes,
     skills: normalizedSkills,
     bonuses,
-    vitals: normalizedVitals,
+    vitals: calculatedVitals,
     inventory,
     rituals,
     abilities,
@@ -470,7 +498,7 @@ function describeError(error) {
 
 function commitState(patch, message = "Ficha salva localmente.") {
   try {
-    setState(patch);
+    setState(normalizeSheet({ ...getState(), ...patch }));
     showToast(message);
     return true;
   } catch (error) {
@@ -529,16 +557,12 @@ function buildVitalControls() {
     const numbers = createElement("div", "vital-numbers");
     const current = createElement("strong", "");
     current.dataset.vitalCurrent = vital.id;
-    const maximum = createElement("label", "vital-max");
+    const maximum = createElement("div", "vital-max");
     maximum.append(createElement("span", "", "/"));
-    const maxInput = document.createElement("input");
-    maxInput.type = "number";
-    maxInput.min = "0";
-    maxInput.step = "1";
-    maxInput.inputMode = "numeric";
-    maxInput.dataset.vitalMax = vital.id;
-    maxInput.setAttribute("aria-label", `${vital.label}, valor máximo`);
-    maximum.append(maxInput);
+    const maxValue = createElement("output", "vital-max-value");
+    maxValue.dataset.vitalMax = vital.id;
+    maxValue.setAttribute("aria-label", `${vital.label}, valor máximo automático`);
+    maximum.append(maxValue);
     numbers.append(current, maximum);
 
     const controls = createElement("div", "vital-controls");
@@ -707,12 +731,22 @@ function renderVitals(sheet) {
     const values = sheet.vitals[vital.id];
     vitalsList.querySelector(`[data-vital-current="${vital.id}"]`).textContent =
       String(values.current);
-    const maxInput = vitalsList.querySelector(`[data-vital-max="${vital.id}"]`);
-    maxInput.value = String(values.max);
+    vitalsList.querySelector(`[data-vital-max="${vital.id}"]`).textContent =
+      String(values.max);
     const progress = vitalsList.querySelector(`[data-vital-progress="${vital.id}"]`);
     progress.max = Math.max(1, values.max);
     progress.value = Math.min(values.current, progress.max);
   }
+}
+
+function renderVitalBonuses(sheet) {
+  for (const vital of VITALS) {
+    vitalBonusFields.querySelector(`[data-vital-bonus="${vital.bonusId}"]`).value =
+      String(sheet.bonuses[vital.bonusId]);
+  }
+  vitalBonusFields.hidden = !vitalBonusesEditing;
+  vitalBonusToggle.textContent = vitalBonusesEditing ? "Fechar" : "Bônus +";
+  vitalBonusToggle.setAttribute("aria-expanded", String(vitalBonusesEditing));
 }
 
 function getDerivedValues(sheet) {
@@ -964,6 +998,7 @@ function render(sheet = getState()) {
   }
 
   renderVitals(sheet);
+  renderVitalBonuses(sheet);
   renderSkills(sheet);
   renderDerivedValues(sheet);
   renderInventory(sheet.inventory);
@@ -1359,6 +1394,28 @@ function bindPhotoControls() {
 }
 
 function bindVitals() {
+  vitalBonusToggle.addEventListener("click", () => {
+    vitalBonusesEditing = !vitalBonusesEditing;
+    renderVitalBonuses(getState());
+  });
+
+  vitalBonusFields.addEventListener("change", (event) => {
+    const input = event.target.closest("[data-vital-bonus]");
+    if (!input) {
+      return;
+    }
+    const bonus = input.value === "" ? 0 : input.valueAsNumber;
+    if (!Number.isFinite(bonus)) {
+      showToast("O bônus extra deve ser um número válido.", "error");
+      render();
+      return;
+    }
+    const sheet = getState();
+    commitState({
+      bonuses: { ...sheet.bonuses, [input.dataset.vitalBonus]: bonus },
+    });
+  });
+
   vitalsList.addEventListener("click", (event) => {
     const button = event.target.closest("[data-vital-step]");
     if (!button) {
@@ -1369,24 +1426,6 @@ function bindVitals() {
     const delta = Number(button.dataset.delta);
     const current = Math.max(0, Math.min(vital.max, vital.current + delta));
     updateVital(vitalId, { current });
-  });
-
-  vitalsList.addEventListener("change", (event) => {
-    const input = event.target.closest("[data-vital-max]");
-    if (!input) {
-      return;
-    }
-    const max = input.valueAsNumber;
-    if (!Number.isSafeInteger(max) || max < 0) {
-      showToast("O máximo do recurso deve ser um inteiro não negativo.", "error");
-      render();
-      return;
-    }
-    const current = getState().vitals[input.dataset.vitalMax];
-    updateVital(input.dataset.vitalMax, {
-      max,
-      current: Math.min(current.current, max),
-    });
   });
 }
 

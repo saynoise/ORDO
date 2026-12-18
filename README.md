@@ -1,6 +1,6 @@
 # ORDO — Ficha digital de agente
 
-**Versão atual: 1.4.0**
+**Versão atual: 1.5.0**
 
 Ficha web estática para organizar personagens de **Ordem Paranormal RPG**. O projeto usa HTML, CSS e JavaScript nativo, sem etapa de build ou servidor de aplicação.
 
@@ -12,6 +12,7 @@ Ficha web estática para organizar personagens de **Ordem Paranormal RPG**. O pr
 - Registro do nome do jogador, origem do agente e nome da campanha.
 - Atributos editáveis com bloqueio e rolagem direta ao clicar quando bloqueados.
 - Acompanhamento de PV, PE e SAN, com resumo de defesa, bloqueio, esquiva e outros valores derivados.
+- Cálculo automático dos máximos de PV, PE e SAN por classe, NEX e atributos, com bônus extras configuráveis.
 - Perícias em tabela compacta, com busca, treinamento, bônus adicionais e rolagens.
 - Abas de combate, habilidades, rituais e inventário em um painel lateral.
 - Criação de ataques com atributo de teste, bônus e dados de dano configuráveis.
@@ -49,7 +50,7 @@ A URL do webhook do Discord é mantida apenas durante a sessão da página e nã
 - `css/style.css`: estilos e comportamento responsivo.
 - `js/data.js`: catálogos de atributos, perícias, classes e graus de treinamento.
 - `js/state.js`: estado da ficha, persistência local e importação/exportação JSON.
-- `js/rules.js`: cálculos de perícias, defesa, bloqueio, esquiva, deslocamento, carga e limite de PE por turno.
+- `js/rules.js`: cálculos de perícias, recursos máximos, defesa, bloqueio, esquiva, deslocamento, carga e limite de PE por turno.
 - `js/dice.js`: rolagens de testes e seleção do dado.
 - `js/discord.js`: validação do webhook e envio de resultados ao Discord.
 - `js/ui-player.js`: renderização da interface e interação com o jogador.

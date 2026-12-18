@@ -1,4 +1,4 @@
-import { SKILLS, TRAINING_BONUS } from "./data.js";
+import { CLASSES, SKILLS, TRAINING_BONUS } from "./data.js";
 
 const BASE_DEFENSE = 10;
 const BASE_MOVEMENT = 9;
@@ -106,4 +106,41 @@ export function calculatePePerTurnLimit(sheet) {
     throw new RangeError("NEX cannot exceed 99.");
   }
   return Math.ceil(nex / 5);
+}
+
+export function calculateStatusMaximos(sheet) {
+  assertSheet(sheet);
+  const agentClass = CLASSES.find((entry) => entry.id === sheet.classId);
+  if (!agentClass) {
+    throw new RangeError(`Unknown class: ${sheet.classId}`);
+  }
+
+  const nex = getNonNegativeNumber(sheet.nex, "NEX");
+  if (!Number.isInteger(nex) || nex < 5 || nex > 99) {
+    throw new RangeError("NEX must be an integer between 5 and 99.");
+  }
+  const niveisExtras = nex === 99
+    ? 19
+    : Math.max(0, Math.floor(nex / 5) - 1);
+  const totalLevels = 1 + niveisExtras;
+
+  function calculateMaximum(statusId) {
+    const progression = agentClass.progression[statusId];
+    const attributeBonus = progression.attribute
+      ? getAttribute(sheet, progression.attribute) * totalLevels
+      : 0;
+    return Math.max(
+      0,
+      progression.initial +
+        progression.perLevel * niveisExtras +
+        attributeBonus +
+        getBonus(sheet, `${statusId}Bonus`),
+    );
+  }
+
+  return {
+    pvMax: calculateMaximum("pv"),
+    peMax: calculateMaximum("pe"),
+    sanMax: calculateMaximum("san"),
+  };
 }

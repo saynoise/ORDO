@@ -42,9 +42,33 @@ export const SKILLS = freezeRecords([
 ]);
 
 export const CLASSES = freezeRecords([
-  { id: "combatente", nome: "Combatente" },
-  { id: "especialista", nome: "Especialista" },
-  { id: "ocultista", nome: "Ocultista" },
+  {
+    id: "combatente",
+    nome: "Combatente",
+    progression: Object.freeze({
+      pv: Object.freeze({ initial: 20, perLevel: 4, attribute: "VIG" }),
+      pe: Object.freeze({ initial: 2, perLevel: 2, attribute: "PRE" }),
+      san: Object.freeze({ initial: 12, perLevel: 3 }),
+    }),
+  },
+  {
+    id: "especialista",
+    nome: "Especialista",
+    progression: Object.freeze({
+      pv: Object.freeze({ initial: 16, perLevel: 3, attribute: "VIG" }),
+      pe: Object.freeze({ initial: 3, perLevel: 3, attribute: "PRE" }),
+      san: Object.freeze({ initial: 16, perLevel: 4 }),
+    }),
+  },
+  {
+    id: "ocultista",
+    nome: "Ocultista",
+    progression: Object.freeze({
+      pv: Object.freeze({ initial: 12, perLevel: 2, attribute: "VIG" }),
+      pe: Object.freeze({ initial: 4, perLevel: 4, attribute: "PRE" }),
+      san: Object.freeze({ initial: 20, perLevel: 5 }),
+    }),
+  },
 ]);
 
 export const TRAINING_BONUS = Object.freeze({
