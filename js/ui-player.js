@@ -396,7 +396,6 @@ function normalizeSheet(value) {
         id,
         {
           ...normalizedVitals[id],
-          current: Math.min(normalizedVitals[id].current, max),
           max,
         },
       ];
@@ -555,15 +554,25 @@ function buildVitalControls() {
     label.title = vital.label;
     const body = createElement("div", "vital-body");
     const numbers = createElement("div", "vital-numbers");
-    const current = createElement("strong", "");
+    const current = document.createElement("input");
+    current.type = "number";
+    current.min = "0";
+    current.step = "any";
+    current.inputMode = "decimal";
+    current.className = "vital-current-input";
     current.dataset.vitalCurrent = vital.id;
+    current.setAttribute("aria-label", `${vital.label}, valor atual`);
     const maximum = createElement("div", "vital-max");
     maximum.append(createElement("span", "", "/"));
     const maxValue = createElement("output", "vital-max-value");
     maxValue.dataset.vitalMax = vital.id;
     maxValue.setAttribute("aria-label", `${vital.label}, valor máximo automático`);
+    const maximize = createElement("button", "vital-maximize", "Máx");
+    maximize.type = "button";
+    maximize.dataset.vitalMaximize = vital.id;
+    maximize.setAttribute("aria-label", `Maximizar ${vital.id.toUpperCase()}`);
     maximum.append(maxValue);
-    numbers.append(current, maximum);
+    numbers.append(current, maximum, maximize);
 
     const controls = createElement("div", "vital-controls");
     const decrement = createElement("button", "step-button", "−");
@@ -729,7 +738,7 @@ function createStatCard(label, value, unit = "", className = "derived-stat") {
 function renderVitals(sheet) {
   for (const vital of VITALS) {
     const values = sheet.vitals[vital.id];
-    vitalsList.querySelector(`[data-vital-current="${vital.id}"]`).textContent =
+    vitalsList.querySelector(`[data-vital-current="${vital.id}"]`).value =
       String(values.current);
     vitalsList.querySelector(`[data-vital-max="${vital.id}"]`).textContent =
       String(values.max);
@@ -966,6 +975,8 @@ function updateAttributeEditMode() {
 
 function render(sheet = getState()) {
   document.querySelector("#agent-name").value = sheet.agentName;
+  document.querySelector("#agent-heading").textContent =
+    sheet.agentName.trim() || "Agente";
   document.querySelector("#agent-class").value = sheet.classId;
   document.querySelector("#agent-path").value = sheet.path;
   document.querySelector("#player-name").value = sheet.playerName;
@@ -1242,6 +1253,7 @@ function bindAgentControls() {
   attributesGrid.addEventListener("click", (event) => {
     const input = event.target.closest("[data-attribute-id]");
     if (input && !attributesEditing) {
+      input.blur();
       void handleAttributeRoll(input.dataset.attributeId);
     }
   });
@@ -1416,7 +1428,28 @@ function bindVitals() {
     });
   });
 
+  vitalsList.addEventListener("change", (event) => {
+    const input = event.target.closest("[data-vital-current]");
+    if (!input) {
+      return;
+    }
+    const current = input.valueAsNumber;
+    if (!Number.isFinite(current) || current < 0) {
+      showToast("O valor atual do recurso deve ser um número não negativo.", "error");
+      render();
+      return;
+    }
+    updateVital(input.dataset.vitalCurrent, { current });
+  });
+
   vitalsList.addEventListener("click", (event) => {
+    const maximizeButton = event.target.closest("[data-vital-maximize]");
+    if (maximizeButton) {
+      const vital = getState().vitals[maximizeButton.dataset.vitalMaximize];
+      updateVital(maximizeButton.dataset.vitalMaximize, { current: vital.max });
+      return;
+    }
+
     const button = event.target.closest("[data-vital-step]");
     if (!button) {
       return;
@@ -1424,7 +1457,7 @@ function bindVitals() {
     const vitalId = button.dataset.vitalStep;
     const vital = getState().vitals[vitalId];
     const delta = Number(button.dataset.delta);
-    const current = Math.max(0, Math.min(vital.max, vital.current + delta));
+    const current = Math.max(0, vital.current + delta);
     updateVital(vitalId, { current });
   });
 }
