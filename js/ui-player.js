@@ -43,7 +43,7 @@ const MAX_STORED_PHOTO_BYTES = 300 * 1024;
 const PHOTO_MAX_DIMENSION = 512;
 const MAX_TOASTS = 3;
 const TOAST_DURATION_MS = 2200;
-const TOAST_FADE_MS = 180;
+const TOAST_FADE_MS = 260;
 
 const VITALS = [
   { id: "pv", name: "PV", label: "Pontos de vida" },

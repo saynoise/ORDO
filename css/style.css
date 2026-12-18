@@ -1168,7 +1168,8 @@ progress::-moz-progress-bar {
 
 .toast-exit {
   pointer-events: none;
-  animation: toast-out 180ms ease-in forwards;
+  transform-origin: center;
+  animation: toast-out 260ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 .visually-hidden {
@@ -1193,9 +1194,17 @@ progress::-moz-progress-bar {
 }
 
 @keyframes toast-out {
-  to {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  70% {
+    opacity: 0.35;
+    transform: translateY(6px) scale(0.98);
+  }
+  100% {
     opacity: 0;
-    transform: translateY(7px);
+    transform: translateY(12px) scale(0.96);
   }
 }
 
