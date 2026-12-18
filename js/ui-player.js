@@ -561,12 +561,19 @@ function buildVitalControls() {
     current.inputMode = "decimal";
     current.className = "vital-current-input";
     current.dataset.vitalCurrent = vital.id;
+    current.title = "Clique para editar o valor atual";
     current.setAttribute("aria-label", `${vital.label}, valor atual`);
     const maximum = createElement("div", "vital-max");
     maximum.append(createElement("span", "", "/"));
-    const maxValue = createElement("output", "vital-max-value");
+    const maxValue = document.createElement("input");
+    maxValue.type = "number";
+    maxValue.min = "0";
+    maxValue.step = "any";
+    maxValue.inputMode = "decimal";
+    maxValue.className = "vital-max-value";
     maxValue.dataset.vitalMax = vital.id;
-    maxValue.setAttribute("aria-label", `${vital.label}, valor máximo automático`);
+    maxValue.title = "Clique para editar o valor máximo";
+    maxValue.setAttribute("aria-label", `${vital.label}, valor máximo`);
     const maximize = createElement("button", "vital-maximize", "Máx");
     maximize.type = "button";
     maximize.dataset.vitalMaximize = vital.id;
@@ -611,7 +618,10 @@ function buildSkillRow(skill) {
 
   const nameCell = createElement("th", "skill-name-cell");
   nameCell.scope = "row";
-  const name = createElement("div", "skill-name");
+  const name = createElement("button", "skill-name skill-name-roll");
+  name.type = "button";
+  name.dataset.rollSkill = skill.id;
+  name.setAttribute("aria-label", `Rolar ${skill.nome}`);
   name.append(createElement("span", "", skill.nome));
   if (skill.exigeTreino) {
     const marker = createElement("span", "skill-required", "REQ");
@@ -637,7 +647,7 @@ function buildSkillRow(skill) {
     const option = createElement(
       "option",
       "",
-      `${bonus >= 0 ? "+" : ""}${bonus} ${TRAINING_LABELS[training]}`,
+      `${bonus >= 0 ? "+" : ""}${bonus}`,
     );
     option.value = training;
     option.title = TRAINING_LABELS[training];
@@ -740,7 +750,7 @@ function renderVitals(sheet) {
     const values = sheet.vitals[vital.id];
     vitalsList.querySelector(`[data-vital-current="${vital.id}"]`).value =
       String(values.current);
-    vitalsList.querySelector(`[data-vital-max="${vital.id}"]`).textContent =
+    vitalsList.querySelector(`[data-vital-max="${vital.id}"]`).value =
       String(values.max);
     const progress = vitalsList.querySelector(`[data-vital-progress="${vital.id}"]`);
     progress.max = Math.max(1, values.max);
@@ -793,17 +803,20 @@ function renderSkills(sheet) {
     const select = row.querySelector(`[data-skill-training="${skill.id}"]`);
     const otherBonus = row.querySelector(`[data-skill-bonus="${skill.id}"]`);
     const total = row.querySelector(`[data-skill-total="${skill.id}"]`);
-    const roll = row.querySelector(`[data-roll-skill="${skill.id}"]`);
+    const roll = row.querySelector(".roll-button");
+    const skillName = row.querySelector(".skill-name-roll");
     const bonus = calculateSkillBonus(sheet, skill.id);
     const requiredWithoutTraining =
       skill.exigeTreino && skillState.training === "untrained";
 
     select.value = skillState.training;
+    row.classList.toggle("is-trained", skillState.training !== "untrained");
     select.title =
       `${TRAINING_LABELS[skillState.training]} · ${TRAINING_BONUS[skillState.training] >= 0 ? "+" : ""}${TRAINING_BONUS[skillState.training]}`;
     otherBonus.value = String(skillState.otherBonus);
     total.textContent = `${bonus >= 0 ? "+" : ""}${bonus}`;
     roll.disabled = requiredWithoutTraining;
+    skillName.disabled = requiredWithoutTraining;
     roll.title = requiredWithoutTraining
       ? "Esta perícia exige treinamento."
       : `Rolar ${skill.nome}`;
@@ -1429,6 +1442,26 @@ function bindVitals() {
   });
 
   vitalsList.addEventListener("change", (event) => {
+    const maximumInput = event.target.closest("[data-vital-max]");
+    if (maximumInput) {
+      const maximum = maximumInput.valueAsNumber;
+      const vital = VITALS.find(({ id }) => id === maximumInput.dataset.vitalMax);
+      if (!vital || !Number.isFinite(maximum) || maximum < 0) {
+        showToast("O valor máximo do recurso deve ser um número não negativo.", "error");
+        render();
+        return;
+      }
+
+      const sheet = getState();
+      const bonus = sheet.bonuses[vital.bonusId] +
+        maximum - sheet.vitals[vital.id].max;
+      commitState(
+        { bonuses: { ...sheet.bonuses, [vital.bonusId]: bonus } },
+        `Máximo de ${vital.name} atualizado.`,
+      );
+      return;
+    }
+
     const input = event.target.closest("[data-vital-current]");
     if (!input) {
       return;

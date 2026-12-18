@@ -621,8 +621,10 @@ a:focus-visible {
   flex: 0 1 54px;
   padding: 0;
   border: 0;
+  border-bottom: 1px dashed var(--line);
   background: transparent;
   color: var(--text);
+  cursor: text;
   font-family: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -644,8 +646,25 @@ a:focus-visible {
 }
 
 .vital-max-value {
+  width: 40px;
+  min-width: 32px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dashed var(--line);
+  background: transparent;
   color: var(--text);
+  cursor: text;
+  font-family: inherit;
+  font-size: 10px;
   font-weight: 700;
+  text-align: right;
+  appearance: textfield;
+}
+
+.vital-max-value::-webkit-inner-spin-button,
+.vital-max-value::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
 }
 
 .vital-maximize {
@@ -1244,8 +1263,31 @@ progress::-moz-progress-bar {
   align-items: center;
   gap: 4px;
   color: #dfe3eb;
+  font-family: inherit;
   font-size: 9px;
   font-weight: 650;
+}
+
+.skill-name-roll {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.skill-name-roll:hover:not(:disabled) {
+  color: var(--green);
+}
+
+.skill-name-roll:disabled {
+  cursor: not-allowed;
+}
+
+.skill-row.is-trained .skill-name,
+.skill-row.is-trained .skill-total {
+  color: var(--green);
 }
 
 .skill-name span:first-child {
