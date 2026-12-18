@@ -8,7 +8,12 @@ import {
   calculatePePerTurnLimit,
   calculateSkillBonus,
 } from "./rules.js";
-import { DAMAGE_DIE_SIDES, rollAttackTest, rollSkillTest } from "./dice.js";
+import {
+  DAMAGE_DIE_SIDES,
+  rollAttackTest,
+  rollDice,
+  rollSkillTest,
+} from "./dice.js";
 import { sendRollToDiscord, validateDiscordWebhookUrl } from "./discord.js";
 import {
   exportState,
@@ -35,10 +40,16 @@ const DEFAULT_SHEET = {
   },
   inventory: [],
   rituals: [],
+  abilities: [],
   attacks: [],
   carriedLoad: 0,
 };
 
+const RITUAL_VARIANTS = [
+  { id: "normal", label: "Normal" },
+  { id: "discente", label: "Discente" },
+  { id: "verdadeiro", label: "Verdadeiro" },
+];
 const MAX_SOURCE_PHOTO_BYTES = 20 * 1024 * 1024;
 const MAX_STORED_PHOTO_BYTES = 300 * 1024;
 const PHOTO_MAX_DIMENSION = 512;
@@ -68,6 +79,7 @@ const skillSearchEmpty = document.querySelector("#skill-search-empty");
 const derivedStats = document.querySelector("#derived-stats");
 const combatStats = document.querySelector("#combat-stats");
 const attacksList = document.querySelector("#attacks-list");
+const abilitiesList = document.querySelector("#abilities-list");
 const inventoryList = document.querySelector("#inventory-list");
 const ritualsList = document.querySelector("#rituals-list");
 const importFile = document.querySelector("#import-file");
@@ -77,6 +89,7 @@ const webhookInput = document.querySelector("#webhook-url");
 
 let discordWebhookUrl = "";
 let queuedToast = null;
+const collapsedRituals = new Set();
 const toastTimers = new WeakMap();
 
 function assertRecord(value, label) {
@@ -226,11 +239,56 @@ function normalizeSheet(value) {
     if (!Number.isInteger(circle) || circle < 1 || circle > 4) {
       throw new RangeError("Ritual circle must be between 1 and 4.");
     }
+    const savedRolls = readRecord(ritual.rolls, "Ritual rolls");
+    const rolls = Object.fromEntries(
+      RITUAL_VARIANTS.map(({ id }) => {
+        const roll = readRecord(
+          savedRolls[id],
+          `Ritual ${id} roll`,
+          { diceCount: 0, dieSides: 6 },
+        );
+        const diceCount = readNonNegativeNumber(
+          roll.diceCount,
+          `Ritual ${id} dice count`,
+          0,
+        );
+        if (!Number.isInteger(diceCount) || diceCount > 20) {
+          throw new RangeError(`Ritual ${id} dice count must be between 0 and 20.`);
+        }
+        const dieSides = roll.dieSides ?? 6;
+        if (!DAMAGE_DIE_SIDES.includes(dieSides)) {
+          throw new RangeError(`Ritual ${id} die has an unsupported number of sides.`);
+        }
+        return [id, { diceCount, dieSides }];
+      }),
+    );
     return {
       ...ritual,
       id: typeof ritual.id === "string" && ritual.id ? ritual.id : createEntryId("ritual"),
       name,
       circle,
+      rolls,
+    };
+  });
+
+  const abilities = normalizeEntries(sheet.abilities, "Abilities", (ability) => {
+    const title = typeof ability.title === "string" ? ability.title.trim() : "";
+    const description = typeof ability.description === "string"
+      ? ability.description.trim()
+      : "";
+    if (!title || title.length > 100) {
+      throw new TypeError("Ability title must contain between 1 and 100 characters.");
+    }
+    if (!description || description.length > 2000) {
+      throw new TypeError("Ability description must contain between 1 and 2000 characters.");
+    }
+    return {
+      ...ability,
+      id: typeof ability.id === "string" && ability.id
+        ? ability.id
+        : createEntryId("ability"),
+      title,
+      description,
     };
   });
 
@@ -310,6 +368,7 @@ function normalizeSheet(value) {
     vitals: normalizedVitals,
     inventory,
     rituals,
+    abilities,
     attacks,
     carriedLoad: inventory.reduce((total, item) => total + item.load, 0),
   };
@@ -584,12 +643,25 @@ function buildAttackControls() {
   dieSelect.value = "6";
 }
 
+function buildRitualControls() {
+  for (const { id } of RITUAL_VARIANTS) {
+    const dieSelect = document.querySelector(`#ritual-${id}-sides`);
+    for (const sides of DAMAGE_DIE_SIDES) {
+      const option = createElement("option", "", `d${sides}`);
+      option.value = String(sides);
+      option.selected = sides === 6;
+      dieSelect.append(option);
+    }
+  }
+}
+
 function buildStaticControls() {
   buildClassOptions();
   buildAttributeControls();
   buildVitalControls();
   buildSkillControls();
   buildAttackControls();
+  buildRitualControls();
 }
 
 function createStatCard(label, value, unit = "", className = "derived-stat") {
@@ -669,36 +741,108 @@ function renderSkills(sheet) {
   }
 }
 
-function renderEntries(container, entries, type) {
-  container.replaceChildren();
+function renderInventory(entries) {
+  inventoryList.replaceChildren();
   if (entries.length === 0) {
-    const message = type === "ritual"
-      ? "Nenhum ritual registrado."
-      : "Nenhum equipamento registrado.";
-    container.append(createElement("div", "empty-state", message));
+    inventoryList.append(createElement("div", "empty-state", "Nenhum equipamento registrado."));
     return;
   }
 
-  for (const entry of entries) {
+  for (const item of entries) {
     const row = createElement("div", "entry-item");
     const copy = createElement("div", "entry-item-copy");
-    copy.append(createElement("strong", "", entry.name));
-    const detail = type === "ritual"
-      ? `Círculo ${entry.circle}`
-      : `${entry.load} espaço${entry.load === 1 ? "" : "s"}`;
-    copy.append(createElement("span", "", detail));
+    copy.append(createElement("strong", "", item.name));
+    copy.append(
+      createElement("span", "", `${item.load} espaço${item.load === 1 ? "" : "s"}`),
+    );
 
     const actions = createElement("div", "entry-item-actions");
     const remove = createElement("button", "icon-button", "×");
     remove.type = "button";
-    remove.dataset[type === "ritual" ? "removeRitual" : "removeItem"] = entry.id;
-    remove.setAttribute(
-      "aria-label",
-      `Remover ${type === "ritual" ? "ritual" : "item"} ${entry.name}`,
-    );
+    remove.dataset.removeItem = item.id;
+    remove.setAttribute("aria-label", `Remover item ${item.name}`);
     actions.append(remove);
     row.append(copy, actions);
-    container.append(row);
+    inventoryList.append(row);
+  }
+}
+
+function renderRituals(rituals) {
+  ritualsList.replaceChildren();
+  if (rituals.length === 0) {
+    ritualsList.append(createElement("div", "empty-state", "Nenhum ritual registrado."));
+    return;
+  }
+
+  for (const ritual of rituals) {
+    const item = document.createElement("details");
+    item.className = "ritual-item";
+    item.open = !collapsedRituals.has(ritual.id);
+    item.addEventListener("toggle", () => {
+      if (item.open) {
+        collapsedRituals.delete(ritual.id);
+      } else {
+        collapsedRituals.add(ritual.id);
+      }
+    });
+
+    const summary = createElement("summary", "ritual-summary", ritual.name);
+    const content = createElement("div", "ritual-content");
+    content.append(createElement("span", "ritual-circle", `${ritual.circle}º círculo`));
+
+    const rolls = createElement("div", "ritual-roll-list");
+    for (const variant of RITUAL_VARIANTS) {
+      const dice = ritual.rolls[variant.id];
+      const row = createElement("div", "ritual-roll-row");
+      row.append(createElement("span", "ritual-roll-label", variant.label));
+      row.append(
+        createElement(
+          "strong",
+          "ritual-roll-value",
+          dice.diceCount > 0 ? `${dice.diceCount}d${dice.dieSides}` : "Não configurado",
+        ),
+      );
+      const roll = createElement("button", "button button-subtle ritual-roll-button", "Rolar");
+      roll.type = "button";
+      roll.disabled = dice.diceCount === 0;
+      roll.dataset.rollRitual = ritual.id;
+      roll.dataset.ritualVariant = variant.id;
+      roll.setAttribute(
+        "aria-label",
+        `Rolar ${ritual.name}, forma ${variant.label.toLowerCase()}`,
+      );
+      row.append(roll);
+      rolls.append(row);
+    }
+    content.append(rolls);
+
+    const remove = createElement("button", "button button-subtle ritual-remove", "Remover ritual");
+    remove.type = "button";
+    remove.dataset.removeRitual = ritual.id;
+    content.append(remove);
+    item.append(summary, content);
+    ritualsList.append(item);
+  }
+}
+
+function renderAbilities(abilities) {
+  abilitiesList.replaceChildren();
+  if (abilities.length === 0) {
+    abilitiesList.append(createElement("div", "empty-state", "Nenhuma habilidade registrada."));
+    return;
+  }
+
+  for (const ability of abilities) {
+    const item = createElement("article", "ability-item");
+    const heading = createElement("div", "ability-heading");
+    heading.append(createElement("h3", "", ability.title));
+    const remove = createElement("button", "icon-button", "×");
+    remove.type = "button";
+    remove.dataset.removeAbility = ability.id;
+    remove.setAttribute("aria-label", `Remover habilidade ${ability.title}`);
+    heading.append(remove);
+    item.append(heading, createElement("p", "ability-description", ability.description));
+    abilitiesList.append(item);
   }
 }
 
@@ -773,8 +917,9 @@ function render(sheet = getState()) {
   renderVitals(sheet);
   renderSkills(sheet);
   renderDerivedValues(sheet);
-  renderEntries(ritualsList, sheet.rituals, "ritual");
-  renderEntries(inventoryList, sheet.inventory, "item");
+  renderInventory(sheet.inventory);
+  renderRituals(sheet.rituals);
+  renderAbilities(sheet.abilities);
   renderAttacks(sheet.attacks);
 
   document.querySelector("#inventory-load").textContent =
@@ -885,7 +1030,7 @@ async function handleAttackRoll(attackId) {
     const damageRolls = result.damage.rolls.join(" + ");
     const natural = result.natural20 ? " · 20 natural" : "";
     showToast(
-      `${attack.name}: d20 [${d20Rolls}] → ${result.selectedDie} ${attack.bonus >= 0 ? "+" : ""}${attack.bonus} = ${result.total}${natural} · dano ${attack.diceCount}d${attack.dieSides} [${damageRolls}] = ${result.damage.total}`,
+      `${attack.name}\nResultado do ataque: [${d20Rolls}] → ${result.selectedDie} ${attack.bonus >= 0 ? "+" : ""}${attack.bonus} = ${result.total}${natural}\nDano: ${attack.diceCount}d${attack.dieSides} [${damageRolls}] = ${result.damage.total}`,
       result.natural20 ? "success" : "info",
     );
 
@@ -1262,14 +1407,33 @@ function bindRituals() {
     const nameInput = document.querySelector("#ritual-name");
     const name = nameInput.value.trim();
     const circle = Number(document.querySelector("#ritual-circle").value);
-    if (!name) {
-      showToast("Informe o nome do ritual.", "error");
+    if (!name || name.length > 100) {
+      showToast("Informe um nome de ritual com até 100 caracteres.", "error");
       return;
+    }
+
+    const rolls = {};
+    for (const { id } of RITUAL_VARIANTS) {
+      const diceCount = document.querySelector(`#ritual-${id}-count`).valueAsNumber;
+      const dieSides = Number(document.querySelector(`#ritual-${id}-sides`).value);
+      if (
+        !Number.isInteger(diceCount) ||
+        diceCount < 0 ||
+        diceCount > 20 ||
+        !DAMAGE_DIE_SIDES.includes(dieSides)
+      ) {
+        showToast(`Confira os dados da forma ${id}.`, "error");
+        return;
+      }
+      rolls[id] = { diceCount, dieSides };
     }
 
     const sheet = getState();
     const saved = commitState({
-      rituals: [...sheet.rituals, { id: createEntryId("ritual"), name, circle }],
+      rituals: [
+        ...sheet.rituals,
+        { id: createEntryId("ritual"), name, circle, rolls },
+      ],
     }, "Ritual adicionado e ficha salva.");
     if (saved) {
       event.currentTarget.reset();
@@ -1277,14 +1441,94 @@ function bindRituals() {
   });
 
   ritualsList.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-remove-ritual]");
-    if (!button) {
+    const rollButton = event.target.closest("[data-roll-ritual]");
+    if (rollButton && !rollButton.disabled) {
+      handleRitualRoll(
+        rollButton.dataset.rollRitual,
+        rollButton.dataset.ritualVariant,
+      );
       return;
     }
-    const rituals = getState().rituals.filter(
-      (ritual) => ritual.id !== button.dataset.removeRitual,
+
+    const removeButton = event.target.closest("[data-remove-ritual]");
+    if (removeButton) {
+      const ritualId = removeButton.dataset.removeRitual;
+      collapsedRituals.delete(ritualId);
+      const rituals = getState().rituals.filter(
+        (ritual) => ritual.id !== ritualId,
+      );
+      commitState({ rituals }, "Ritual removido e ficha salva.");
+    }
+  });
+}
+
+function handleRitualRoll(ritualId, variantId) {
+  const ritual = getState().rituals.find((entry) => entry.id === ritualId);
+  const variant = RITUAL_VARIANTS.find((entry) => entry.id === variantId);
+  if (!ritual || !variant) {
+    showToast("Ritual ou forma de rolagem não encontrados.", "error");
+    return;
+  }
+
+  const dice = ritual.rolls[variant.id];
+  if (dice.diceCount === 0) {
+    showToast(`Configure os dados da forma ${variant.label.toLowerCase()}.`, "error");
+    return;
+  }
+
+  try {
+    const result = rollDice(dice.diceCount, dice.dieSides);
+    showToast(
+      `${ritual.name} — ${variant.label}\nDados: ${dice.diceCount}d${dice.dieSides} [${result.rolls.join(" + ")}]\nTotal: ${result.total}`,
+      "info",
     );
-    commitState({ rituals }, "Ritual removido e ficha salva.");
+  } catch (error) {
+    showToast(`Não foi possível rolar o ritual: ${describeError(error)}`, "error");
+  }
+}
+
+function bindAbilities() {
+  document.querySelector("#ability-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const title = document.querySelector("#ability-title").value.trim();
+    const description = document.querySelector("#ability-description").value.trim();
+    if (
+      !title ||
+      title.length > 100 ||
+      !description ||
+      description.length > 2000
+    ) {
+      showToast(
+        "Informe um título (até 100 caracteres) e uma descrição (até 2000 caracteres).",
+        "error",
+      );
+      return;
+    }
+
+    const sheet = getState();
+    const saved = commitState(
+      {
+        abilities: [
+          ...sheet.abilities,
+          { id: createEntryId("ability"), title, description },
+        ],
+      },
+      "Habilidade adicionada e ficha salva.",
+    );
+    if (saved) {
+      event.currentTarget.reset();
+    }
+  });
+
+  abilitiesList.addEventListener("click", (event) => {
+    const removeButton = event.target.closest("[data-remove-ability]");
+    if (!removeButton) {
+      return;
+    }
+    const abilities = getState().abilities.filter(
+      (ability) => ability.id !== removeButton.dataset.removeAbility,
+    );
+    commitState({ abilities }, "Habilidade removida e ficha salva.");
   });
 }
 
@@ -1422,6 +1666,7 @@ function initialize() {
   bindAttacks();
   bindTabs();
   bindRituals();
+  bindAbilities();
   bindInventory();
   bindJsonActions();
   bindWebhook();

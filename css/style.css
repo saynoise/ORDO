@@ -804,13 +804,16 @@ progress::-moz-progress-bar {
 }
 
 .details-panel .tabs {
+  overflow-x: auto;
   padding: 0 6px;
+  scrollbar-width: thin;
 }
 
 .details-panel .tab-button {
+  flex: 0 0 auto;
   min-height: 48px;
-  padding: 0 8px;
-  font-size: 10px;
+  padding: 0 6px;
+  font-size: 9px;
 }
 
 .details-panel .content-heading h2 {
@@ -832,6 +835,228 @@ progress::-moz-progress-bar {
 .details-panel .entry-name,
 .details-panel .entry-form > .button {
   grid-column: 1 / -1;
+}
+
+.ritual-form,
+.ability-form {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgb(0 0 0 / 12%);
+}
+
+.ritual-form {
+  grid-template-columns: minmax(0, 1fr) minmax(76px, 0.4fr);
+}
+
+.ritual-form .entry-name,
+.ritual-roll-config,
+.ritual-form > .button {
+  grid-column: 1 / -1;
+}
+
+.ritual-roll-config {
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+
+.ritual-roll-config legend {
+  padding: 0 5px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.ritual-roll-variants {
+  display: grid;
+  gap: 6px;
+}
+
+.ritual-roll-variant {
+  display: grid;
+  grid-template-columns: minmax(70px, 0.7fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.ritual-roll-fields {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+}
+
+.ritual-roll-fields > span {
+  color: var(--faint);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.ritual-roll-fields input {
+  width: 44px;
+  min-width: 0;
+  flex: 0 1 44px;
+  height: 29px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 10px;
+  text-align: center;
+}
+
+.ritual-roll-fields select {
+  min-width: 0;
+  height: 29px;
+  flex: 1 1 auto;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 9px;
+}
+
+.ritual-form > .button,
+.ability-form > .button {
+  width: 100%;
+}
+
+.ability-form textarea {
+  width: 100%;
+  min-height: 70px;
+  resize: vertical;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.ability-form textarea::placeholder {
+  color: var(--faint);
+}
+
+.ability-list {
+  display: grid;
+  gap: 7px;
+}
+
+.ritual-item,
+.ability-item {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgb(0 0 0 / 11%);
+}
+
+.ritual-summary {
+  overflow: hidden;
+  padding: 10px 11px;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ritual-summary::marker {
+  color: var(--red);
+}
+
+.ritual-content {
+  display: grid;
+  gap: 8px;
+  padding: 0 10px 10px;
+}
+
+.ritual-circle {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.ritual-roll-list {
+  display: grid;
+  gap: 5px;
+}
+
+.ritual-roll-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 1%);
+}
+
+.ritual-roll-label {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.ritual-roll-value {
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.ritual-roll-button {
+  min-height: 26px;
+  padding: 0 7px;
+  font-size: 8px;
+}
+
+.ritual-roll-button:disabled {
+  color: var(--faint);
+  cursor: not-allowed;
+}
+
+.ritual-remove {
+  min-height: 28px;
+  padding: 0 8px;
+  justify-self: start;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.ability-item {
+  padding: 10px;
+}
+
+.ability-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ability-heading h3 {
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  font-size: 11px;
+}
+
+.ability-description {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.55;
+  white-space: pre-line;
 }
 
 .content-heading {
@@ -1322,6 +1547,7 @@ progress::-moz-progress-bar {
   color: var(--text);
   font-size: 11px;
   line-height: 1.5;
+  white-space: pre-line;
   animation: toast-in 180ms ease-out;
 }
 

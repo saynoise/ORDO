@@ -160,6 +160,7 @@
       <section class="details-panel panel" aria-label="Combate, rituais e inventário">
         <nav class="tabs" role="tablist" aria-label="Detalhes do agente">
           <button id="tab-combat" class="tab-button is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-combat" data-tab="combat">Combate</button>
+          <button id="tab-abilities" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="panel-abilities" data-tab="abilities">Habilidades</button>
           <button id="tab-rituals" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="panel-rituals" data-tab="rituals">Rituais</button>
           <button id="tab-inventory" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="panel-inventory" data-tab="inventory">Inventário</button>
         </nav>
@@ -211,7 +212,7 @@
               <p class="section-description">Mantenha os rituais conhecidos registrados na ficha.</p>
             </div>
           </div>
-          <form id="ritual-form" class="entry-form">
+          <form id="ritual-form" class="ritual-form">
             <label class="field entry-name">
               <span>Nome do ritual</span>
               <input id="ritual-name" type="text" maxlength="100" required placeholder="Ex.: nome do ritual">
@@ -225,9 +226,60 @@
                 <option value="4">4º</option>
               </select>
             </label>
+            <fieldset class="ritual-roll-config">
+              <legend>Dados por forma</legend>
+              <div class="ritual-roll-variants">
+                <label class="ritual-roll-variant">
+                  <span>Normal</span>
+                  <span class="ritual-roll-fields">
+                    <input id="ritual-normal-count" type="number" min="0" max="20" step="1" value="0" aria-label="Quantidade de dados da forma normal">
+                    <span aria-hidden="true">d</span>
+                    <select id="ritual-normal-sides" aria-label="Lados do dado da forma normal"></select>
+                  </span>
+                </label>
+                <label class="ritual-roll-variant">
+                  <span>Discente</span>
+                  <span class="ritual-roll-fields">
+                    <input id="ritual-discente-count" type="number" min="0" max="20" step="1" value="0" aria-label="Quantidade de dados da forma discente">
+                    <span aria-hidden="true">d</span>
+                    <select id="ritual-discente-sides" aria-label="Lados do dado da forma discente"></select>
+                  </span>
+                </label>
+                <label class="ritual-roll-variant">
+                  <span>Verdadeiro</span>
+                  <span class="ritual-roll-fields">
+                    <input id="ritual-verdadeiro-count" type="number" min="0" max="20" step="1" value="0" aria-label="Quantidade de dados da forma verdadeira">
+                    <span aria-hidden="true">d</span>
+                    <select id="ritual-verdadeiro-sides" aria-label="Lados do dado da forma verdadeira"></select>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
             <button class="button button-primary" type="submit">Adicionar ritual</button>
           </form>
           <div id="rituals-list" class="entry-list"></div>
+        </section>
+
+        <section id="panel-abilities" class="tab-panel" role="tabpanel" aria-labelledby="tab-abilities" data-panel="abilities" hidden>
+          <div class="content-heading">
+            <div>
+              <p class="eyebrow">RECURSOS // AGENTE</p>
+              <h2>Habilidades</h2>
+              <p class="section-description">Registre habilidades com título e descrição.</p>
+            </div>
+          </div>
+          <form id="ability-form" class="ability-form">
+            <label class="field">
+              <span>Título</span>
+              <input id="ability-title" type="text" maxlength="100" required placeholder="Nome da habilidade">
+            </label>
+            <label class="field">
+              <span>Descrição</span>
+              <textarea id="ability-description" maxlength="2000" rows="3" required placeholder="Descreva o efeito ou funcionamento"></textarea>
+            </label>
+            <button class="button button-primary" type="submit">Adicionar habilidade</button>
+          </form>
+          <div id="abilities-list" class="ability-list"></div>
         </section>
 
         <section id="panel-inventory" class="tab-panel" role="tabpanel" aria-labelledby="tab-inventory" data-panel="inventory" hidden>

@@ -41,6 +41,36 @@ function rollDamageDie(sides, random) {
   return Math.floor(value * sides) + 1;
 }
 
+function validateDice(diceCount, dieSides) {
+  if (
+    !Number.isSafeInteger(diceCount) ||
+    diceCount < 1 ||
+    diceCount > 20
+  ) {
+    throw new RangeError("Dice count must be an integer between 1 and 20.");
+  }
+  if (!DAMAGE_DIE_SIDES.includes(dieSides)) {
+    throw new RangeError("Die sides must be one of the supported die sizes.");
+  }
+}
+
+export function rollDice(diceCount, dieSides, random = Math.random) {
+  validateDice(diceCount, dieSides);
+  if (typeof random !== "function") {
+    throw new TypeError("Random source must be a function.");
+  }
+
+  const rolls = Array.from(
+    { length: diceCount },
+    () => rollDamageDie(dieSides, random),
+  );
+  return {
+    rolls,
+    sides: dieSides,
+    total: rolls.reduce((sum, roll) => sum + roll, 0),
+  };
+}
+
 export function rollTest(attribute, bonus = 0, random = Math.random) {
   validateAttribute(attribute);
   validateBonus(bonus);
@@ -70,29 +100,11 @@ export function rollAttackTest(
   damageDieSides = 6,
   random = Math.random,
 ) {
-  if (
-    !Number.isSafeInteger(damageDiceCount) ||
-    damageDiceCount < 1 ||
-    damageDiceCount > 20
-  ) {
-    throw new RangeError("Damage dice count must be an integer between 1 and 20.");
-  }
-  if (!DAMAGE_DIE_SIDES.includes(damageDieSides)) {
-    throw new RangeError("Damage die sides must be one of the supported die sizes.");
-  }
-
+  validateDice(damageDiceCount, damageDieSides);
   const test = rollTest(attribute, bonus, random);
-  const damageRolls = Array.from(
-    { length: damageDiceCount },
-    () => rollDamageDie(damageDieSides, random),
-  );
   return {
     ...test,
-    damage: {
-      rolls: damageRolls,
-      sides: damageDieSides,
-      total: damageRolls.reduce((sum, roll) => sum + roll, 0),
-    },
+    damage: rollDice(damageDiceCount, damageDieSides, random),
   };
 }
 
