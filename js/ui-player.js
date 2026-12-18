@@ -1,0 +1,1133 @@
+import { ATTRIBUTES, CLASSES, SKILLS, TRAINING_BONUS } from "./data.js";
+import {
+  calculateBlockReduction,
+  calculateDefense,
+  calculateDodgeDefense,
+  calculateLoadLimit,
+  calculateMovement,
+  calculatePePerTurnLimit,
+  calculateSkillBonus,
+} from "./rules.js";
+import { rollSkillTest } from "./dice.js";
+import { sendRollToDiscord, validateDiscordWebhookUrl } from "./discord.js";
+import {
+  exportState,
+  getState,
+  importState,
+  replaceState,
+  setState,
+  subscribe,
+} from "./state.js";
+
+const DEFAULT_SHEET = {
+  agentName: "",
+  classId: "combatente",
+  path: "",
+  photo: "",
+  nex: 5,
+  attributes: { AGI: 1, FOR: 1, INT: 1, PRE: 1, VIG: 1 },
+  skills: {},
+  bonuses: { defense: 0, block: 0, dodge: 0, movement: 0 },
+  vitals: {
+    pv: { current: 21, max: 21 },
+    pe: { current: 3, max: 3 },
+    san: { current: 12, max: 12 },
+  },
+  inventory: [],
+  rituals: [],
+  carriedLoad: 0,
+};
+
+const MAX_SOURCE_PHOTO_BYTES = 20 * 1024 * 1024;
+const MAX_STORED_PHOTO_BYTES = 300 * 1024;
+const PHOTO_MAX_DIMENSION = 512;
+
+const VITALS = [
+  { id: "pv", name: "PV", label: "Pontos de vida" },
+  { id: "pe", name: "PE", label: "Pontos de esforço" },
+  { id: "san", name: "SAN", label: "Sanidade" },
+];
+
+const TRAINING_LABELS = {
+  untrained: "Destreinado",
+  trained: "Treinado",
+  veteran: "Veterano",
+  expert: "Expert",
+};
+
+const toastRegion = document.querySelector("#toast-region");
+const attributesGrid = document.querySelector("#attributes-grid");
+const vitalsList = document.querySelector("#vitals-list");
+const skillsList = document.querySelector("#skills-list");
+const derivedStats = document.querySelector("#derived-stats");
+const combatStats = document.querySelector("#combat-stats");
+const inventoryList = document.querySelector("#inventory-list");
+const ritualsList = document.querySelector("#rituals-list");
+const importFile = document.querySelector("#import-file");
+const webhookDialog = document.querySelector("#webhook-dialog");
+const webhookForm = document.querySelector("#webhook-form");
+const webhookInput = document.querySelector("#webhook-url");
+
+let discordWebhookUrl = "";
+
+function assertRecord(value, label) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw new TypeError(`${label} must be an object.`);
+  }
+  return value;
+}
+
+function readRecord(value, label, defaults = {}) {
+  if (value === undefined) {
+    return { ...defaults };
+  }
+  return { ...defaults, ...assertRecord(value, label) };
+}
+
+function readFiniteNumber(value, label, fallback = 0) {
+  const resolvedValue = value === undefined ? fallback : value;
+  if (typeof resolvedValue !== "number" || !Number.isFinite(resolvedValue)) {
+    throw new TypeError(`${label} must be a finite number.`);
+  }
+  return resolvedValue;
+}
+
+function readNonNegativeNumber(value, label, fallback = 0) {
+  const number = readFiniteNumber(value, label, fallback);
+  if (number < 0) {
+    throw new RangeError(`${label} cannot be negative.`);
+  }
+  return number;
+}
+
+function createEntryId(prefix) {
+  if (typeof globalThis.crypto?.randomUUID === "function") {
+    return globalThis.crypto.randomUUID();
+  }
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function normalizeEntries(value, label, normalizeEntry) {
+  if (value === undefined) {
+    return [];
+  }
+  if (!Array.isArray(value)) {
+    throw new TypeError(`${label} must be an array.`);
+  }
+
+  const ids = new Set();
+  return value.map((entry, index) => {
+    const normalized = normalizeEntry(assertRecord(entry, `${label} item`), index);
+    if (ids.has(normalized.id)) {
+      throw new TypeError(`${label} contains duplicate entry IDs.`);
+    }
+    ids.add(normalized.id);
+    return normalized;
+  });
+}
+
+function normalizeSheet(value) {
+  const sheet = assertRecord(value, "Character sheet");
+  const attributes = readRecord(
+    sheet.attributes,
+    "Attributes",
+    DEFAULT_SHEET.attributes,
+  );
+  const normalizedAttributes = Object.fromEntries(
+    ATTRIBUTES.map(({ id }) => {
+      const attribute = readNonNegativeNumber(
+        attributes[id],
+        `Attribute ${id}`,
+        DEFAULT_SHEET.attributes[id],
+      );
+      if (!Number.isSafeInteger(attribute)) {
+        throw new TypeError(`Attribute ${id} must be an integer.`);
+      }
+      return [id, attribute];
+    }),
+  );
+
+  const skills = readRecord(sheet.skills, "Skills");
+  const normalizedSkills = {};
+  for (const [skillId, skillValue] of Object.entries(skills)) {
+    if (!SKILLS.some((skill) => skill.id === skillId)) {
+      throw new RangeError(`Unknown skill: ${skillId}`);
+    }
+    const skill = readRecord(skillValue, `Skill ${skillId}`);
+    const training = skill.training ?? "untrained";
+    if (!Object.hasOwn(TRAINING_BONUS, training)) {
+      throw new RangeError(`Unknown training level for ${skillId}: ${training}`);
+    }
+    normalizedSkills[skillId] = {
+      ...skill,
+      training,
+      otherBonus: readFiniteNumber(
+        skill.otherBonus,
+        `Other bonus for ${skillId}`,
+      ),
+    };
+  }
+
+  const bonuses = readRecord(sheet.bonuses, "Bonuses", DEFAULT_SHEET.bonuses);
+  for (const [key, value] of Object.entries(bonuses)) {
+    readFiniteNumber(value, `Bonus ${key}`);
+  }
+
+  const vitals = readRecord(sheet.vitals, "Vitals");
+  const normalizedVitals = Object.fromEntries(
+    VITALS.map(({ id }) => {
+      const defaults = DEFAULT_SHEET.vitals[id];
+      const vital = readRecord(vitals[id], `Vital ${id}`, defaults);
+      const current = readNonNegativeNumber(
+        vital.current,
+        `${id.toUpperCase()} current`,
+        defaults.current,
+      );
+      const max = readNonNegativeNumber(
+        vital.max,
+        `${id.toUpperCase()} maximum`,
+        defaults.max,
+      );
+      if (current > max) {
+        throw new RangeError(`${id.toUpperCase()} current cannot exceed its maximum.`);
+      }
+      return [id, { ...vital, current, max }];
+    }),
+  );
+
+  const inventory = normalizeEntries(sheet.inventory, "Inventory", (item) => {
+    const name = typeof item.name === "string" ? item.name.trim() : "";
+    if (!name) {
+      throw new TypeError("Inventory item name cannot be empty.");
+    }
+    return {
+      ...item,
+      id: typeof item.id === "string" && item.id ? item.id : createEntryId("item"),
+      name,
+      load: readNonNegativeNumber(item.load, "Item load"),
+    };
+  });
+
+  const rituals = normalizeEntries(sheet.rituals, "Rituals", (ritual) => {
+    const name = typeof ritual.name === "string" ? ritual.name.trim() : "";
+    const circle = readNonNegativeNumber(ritual.circle, "Ritual circle");
+    if (!name) {
+      throw new TypeError("Ritual name cannot be empty.");
+    }
+    if (!Number.isInteger(circle) || circle < 1 || circle > 4) {
+      throw new RangeError("Ritual circle must be between 1 and 4.");
+    }
+    return {
+      ...ritual,
+      id: typeof ritual.id === "string" && ritual.id ? ritual.id : createEntryId("ritual"),
+      name,
+      circle,
+    };
+  });
+
+  const classId = sheet.classId ?? DEFAULT_SHEET.classId;
+  if (!CLASSES.some((agentClass) => agentClass.id === classId)) {
+    throw new RangeError(`Unknown class: ${classId}`);
+  }
+
+  const agentName = sheet.agentName ?? DEFAULT_SHEET.agentName;
+  const path = sheet.path ?? DEFAULT_SHEET.path;
+  const photo = sheet.photo ?? DEFAULT_SHEET.photo;
+  if (
+    typeof agentName !== "string" ||
+    typeof path !== "string" ||
+    typeof photo !== "string"
+  ) {
+    throw new TypeError("Agent name, path, and photo must be strings.");
+  }
+  if (photo) {
+    const dataUrlMatch = photo.match(/^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
+    if (!dataUrlMatch) {
+      throw new TypeError("Character photo must be a JPEG, PNG, or WebP data URL.");
+    }
+    const encoded = dataUrlMatch[1];
+    if (encoded.length % 4 !== 0) {
+      throw new TypeError("Character photo contains invalid base64 data.");
+    }
+    const padding = encoded.endsWith("==") ? 2 : encoded.endsWith("=") ? 1 : 0;
+    const photoBytes = Math.floor(encoded.length * 3 / 4) - padding;
+    if (photoBytes > MAX_STORED_PHOTO_BYTES) {
+      throw new RangeError("Character photo exceeds the compressed size limit.");
+    }
+  }
+
+  const nex = readNonNegativeNumber(sheet.nex, "NEX", DEFAULT_SHEET.nex);
+  if (!Number.isInteger(nex) || nex < 5 || nex > 99) {
+    throw new RangeError("NEX must be an integer between 5 and 99.");
+  }
+
+  return {
+    ...DEFAULT_SHEET,
+    ...sheet,
+    agentName,
+    classId,
+    path,
+    photo,
+    nex,
+    attributes: normalizedAttributes,
+    skills: normalizedSkills,
+    bonuses,
+    vitals: normalizedVitals,
+    inventory,
+    rituals,
+    carriedLoad: inventory.reduce((total, item) => total + item.load, 0),
+  };
+}
+
+function showToast(message, type = "success") {
+  const toast = document.createElement("div");
+  toast.className = `toast${type === "error" ? " toast-error" : type === "info" ? " toast-info" : ""}`;
+  toast.setAttribute("role", type === "error" ? "alert" : "status");
+  toast.textContent = message;
+  toastRegion.append(toast);
+  window.setTimeout(() => toast.remove(), 4800);
+}
+
+function describeError(error) {
+  return error instanceof Error ? error.message : "Ocorreu um erro inesperado.";
+}
+
+function commitState(patch, message = "Ficha salva localmente.") {
+  try {
+    setState(patch);
+    showToast(message);
+    return true;
+  } catch (error) {
+    showToast(`Não foi possível salvar: ${describeError(error)}`, "error");
+    render();
+    return false;
+  }
+}
+
+function createElement(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) {
+    element.className = className;
+  }
+  if (text !== undefined) {
+    element.textContent = text;
+  }
+  return element;
+}
+
+function buildClassOptions() {
+  const select = document.querySelector("#agent-class");
+  for (const agentClass of CLASSES) {
+    const option = createElement("option", "", agentClass.nome);
+    option.value = agentClass.id;
+    select.append(option);
+  }
+}
+
+function buildAttributeControls() {
+  for (const attribute of ATTRIBUTES) {
+    const card = createElement("div", "attribute-card");
+    const label = createElement("label", "", attribute.sigla);
+    const input = document.createElement("input");
+    input.id = `attribute-${attribute.id}`;
+    input.type = "number";
+    input.min = "0";
+    input.step = "1";
+    input.inputMode = "numeric";
+    input.dataset.attributeId = attribute.id;
+    input.setAttribute("aria-label", attribute.nome);
+    label.htmlFor = input.id;
+    card.append(label, input);
+    attributesGrid.append(card);
+  }
+}
+
+function buildVitalControls() {
+  for (const vital of VITALS) {
+    const row = createElement("div", `vital-row vital-${vital.id}`);
+    const label = createElement("span", "vital-label", vital.id.toUpperCase());
+    label.title = vital.label;
+    const body = createElement("div", "vital-body");
+    const numbers = createElement("div", "vital-numbers");
+    const current = createElement("strong", "");
+    current.dataset.vitalCurrent = vital.id;
+    const maximum = createElement("label", "vital-max");
+    maximum.append(createElement("span", "", "/"));
+    const maxInput = document.createElement("input");
+    maxInput.type = "number";
+    maxInput.min = "0";
+    maxInput.step = "1";
+    maxInput.inputMode = "numeric";
+    maxInput.dataset.vitalMax = vital.id;
+    maxInput.setAttribute("aria-label", `${vital.label}, valor máximo`);
+    maximum.append(maxInput);
+    numbers.append(current, maximum);
+
+    const controls = createElement("div", "vital-controls");
+    const decrement = createElement("button", "step-button", "−");
+    decrement.type = "button";
+    decrement.dataset.vitalStep = vital.id;
+    decrement.dataset.delta = "-1";
+    decrement.setAttribute("aria-label", `Reduzir ${vital.id.toUpperCase()}`);
+    const progress = document.createElement("progress");
+    progress.className = "vital-progress";
+    progress.dataset.vitalProgress = vital.id;
+    progress.setAttribute("aria-label", vital.label);
+    const increment = createElement("button", "step-button", "+");
+    increment.type = "button";
+    increment.dataset.vitalStep = vital.id;
+    increment.dataset.delta = "1";
+    increment.setAttribute("aria-label", `Aumentar ${vital.id.toUpperCase()}`);
+    controls.append(decrement, progress, increment);
+    body.append(numbers, controls);
+    row.append(label, body);
+    vitalsList.append(row);
+  }
+}
+
+function buildSkillCard(skill) {
+  const card = createElement("article", "skill-card");
+  card.dataset.skillCard = skill.id;
+
+  const copy = createElement("div", "skill-copy");
+  const name = createElement("div", "skill-name");
+  name.append(createElement("span", "", skill.nome));
+  if (skill.exigeTreino) {
+    const marker = createElement("span", "skill-required");
+    marker.title = "Exige treinamento";
+    marker.setAttribute("aria-label", "Exige treinamento");
+    name.append(marker);
+  }
+  const attributeName = ATTRIBUTES.find(({ id }) => id === skill.atributoBase)?.nome;
+  copy.append(name, createElement(
+    "span",
+    "skill-meta",
+    `${skill.atributoBase} · ${attributeName}${skill.exigeTreino ? " · EXIGE TREINO" : ""}`,
+  ));
+
+  const trainingSelect = document.createElement("select");
+  trainingSelect.dataset.skillTraining = skill.id;
+  trainingSelect.setAttribute("aria-label", `Grau de treinamento: ${skill.nome}`);
+  for (const [training, bonus] of Object.entries(TRAINING_BONUS)) {
+    const option = createElement(
+      "option",
+      "",
+      `${bonus} · ${TRAINING_LABELS[training]}`,
+    );
+    option.value = training;
+    trainingSelect.append(option);
+  }
+
+  const otherBonus = document.createElement("input");
+  otherBonus.type = "number";
+  otherBonus.step = "1";
+  otherBonus.value = "0";
+  otherBonus.dataset.skillBonus = skill.id;
+  otherBonus.setAttribute("aria-label", `Outros bônus: ${skill.nome}`);
+  otherBonus.title = "Outros bônus";
+
+  const total = createElement("output", "skill-total", "+0");
+  total.dataset.skillTotal = skill.id;
+  total.setAttribute("aria-label", `Bônus total: ${skill.nome}`);
+
+  const roll = createElement("button", "roll-button", "d20");
+  roll.type = "button";
+  roll.dataset.rollSkill = skill.id;
+  roll.setAttribute("aria-label", `Rolar ${skill.nome}`);
+
+  card.append(copy, trainingSelect, otherBonus, total, roll);
+  return card;
+}
+
+function buildSkillControls() {
+  for (const skill of SKILLS) {
+    skillsList.append(buildSkillCard(skill));
+  }
+}
+
+function buildStaticControls() {
+  buildClassOptions();
+  buildAttributeControls();
+  buildVitalControls();
+  buildSkillControls();
+}
+
+function createStatCard(label, value, unit = "", className = "derived-stat") {
+  const card = createElement("div", className);
+  card.append(
+    createElement("span", "stat-label", label),
+    createElement("strong", "stat-value", String(value)),
+  );
+  if (unit) {
+    card.lastElementChild.append(createElement("span", "stat-unit", unit));
+  }
+  return card;
+}
+
+function renderVitals(sheet) {
+  for (const vital of VITALS) {
+    const values = sheet.vitals[vital.id];
+    vitalsList.querySelector(`[data-vital-current="${vital.id}"]`).textContent =
+      String(values.current);
+    const maxInput = vitalsList.querySelector(`[data-vital-max="${vital.id}"]`);
+    maxInput.value = String(values.max);
+    const progress = vitalsList.querySelector(`[data-vital-progress="${vital.id}"]`);
+    progress.max = Math.max(1, values.max);
+    progress.value = Math.min(values.current, progress.max);
+  }
+}
+
+function getDerivedValues(sheet) {
+  return [
+    { label: "Defesa", value: calculateDefense(sheet) },
+    { label: "Bloqueio", value: calculateBlockReduction(sheet), unit: "dano" },
+    { label: "Esquiva", value: calculateDodgeDefense(sheet) },
+    { label: "PE / turno", value: calculatePePerTurnLimit(sheet) },
+    { label: "Deslocamento", value: calculateMovement(sheet), unit: "m" },
+    { label: "Limite carga", value: calculateLoadLimit(sheet), unit: "espaços" },
+  ];
+}
+
+function renderDerivedValues(sheet) {
+  const stats = getDerivedValues(sheet);
+  derivedStats.replaceChildren(
+    ...stats.map(({ label, value, unit }) =>
+      createStatCard(label, value, unit),
+    ),
+  );
+  combatStats.replaceChildren(
+    ...stats.map(({ label, value, unit }) =>
+      createStatCard(label, value, unit, "combat-stat"),
+    ),
+  );
+}
+
+function renderSkills(sheet) {
+  for (const skill of SKILLS) {
+    const skillState = sheet.skills[skill.id] ?? {
+      training: "untrained",
+      otherBonus: 0,
+    };
+    const card = skillsList.querySelector(`[data-skill-card="${skill.id}"]`);
+    const select = card.querySelector(`[data-skill-training="${skill.id}"]`);
+    const otherBonus = card.querySelector(`[data-skill-bonus="${skill.id}"]`);
+    const total = card.querySelector(`[data-skill-total="${skill.id}"]`);
+    const roll = card.querySelector(`[data-roll-skill="${skill.id}"]`);
+    const bonus = calculateSkillBonus(sheet, skill.id);
+    const requiredWithoutTraining =
+      skill.exigeTreino && skillState.training === "untrained";
+
+    select.value = skillState.training;
+    otherBonus.value = String(skillState.otherBonus);
+    total.textContent = `${bonus >= 0 ? "+" : ""}${bonus}`;
+    roll.disabled = requiredWithoutTraining;
+    roll.title = requiredWithoutTraining
+      ? "Esta perícia exige treinamento."
+      : `Rolar ${skill.nome}`;
+  }
+}
+
+function renderEntries(container, entries, type) {
+  container.replaceChildren();
+  if (entries.length === 0) {
+    const message = type === "ritual"
+      ? "Nenhum ritual registrado."
+      : "Nenhum equipamento registrado.";
+    container.append(createElement("div", "empty-state", message));
+    return;
+  }
+
+  for (const entry of entries) {
+    const row = createElement("div", "entry-item");
+    const copy = createElement("div", "entry-item-copy");
+    copy.append(createElement("strong", "", entry.name));
+    const detail = type === "ritual"
+      ? `Círculo ${entry.circle}`
+      : `${entry.load} espaço${entry.load === 1 ? "" : "s"}`;
+    copy.append(createElement("span", "", detail));
+
+    const actions = createElement("div", "entry-item-actions");
+    const remove = createElement("button", "icon-button", "×");
+    remove.type = "button";
+    remove.dataset[type === "ritual" ? "removeRitual" : "removeItem"] = entry.id;
+    remove.setAttribute(
+      "aria-label",
+      `Remover ${type === "ritual" ? "ritual" : "item"} ${entry.name}`,
+    );
+    actions.append(remove);
+    row.append(copy, actions);
+    container.append(row);
+  }
+}
+
+function render(sheet = getState()) {
+  document.querySelector("#agent-name").value = sheet.agentName;
+  document.querySelector("#agent-class").value = sheet.classId;
+  document.querySelector("#agent-path").value = sheet.path;
+  document.querySelector("#agent-nex").value = String(sheet.nex);
+  renderPhoto(sheet.photo);
+
+  for (const attribute of ATTRIBUTES) {
+    attributesGrid.querySelector(`[data-attribute-id="${attribute.id}"]`).value =
+      String(sheet.attributes[attribute.id]);
+  }
+
+  function renderPhoto(photo) {
+    const image = document.querySelector("#agent-photo");
+    const placeholder = document.querySelector("#photo-placeholder");
+    const removeButton = document.querySelector("#photo-remove");
+    const changeButton = document.querySelector("#photo-change");
+
+    image.hidden = !photo;
+    placeholder.hidden = Boolean(photo);
+    removeButton.hidden = !photo;
+    changeButton.textContent = photo ? "Trocar foto" : "Foto +";
+    if (photo) {
+      image.src = photo;
+    } else {
+      image.removeAttribute("src");
+    }
+  }
+
+  renderVitals(sheet);
+  renderSkills(sheet);
+  renderDerivedValues(sheet);
+  renderEntries(ritualsList, sheet.rituals, "ritual");
+  renderEntries(inventoryList, sheet.inventory, "item");
+
+  document.querySelector("#inventory-load").textContent =
+    `${sheet.carriedLoad} / ${calculateLoadLimit(sheet)} espaços`;
+  updateWebhookStatus();
+}
+
+function updateWebhookStatus() {
+  const indicator = document.querySelector(".button-indicator");
+  const status = document.querySelector("#webhook-status");
+  indicator.classList.toggle("is-connected", Boolean(discordWebhookUrl));
+  status.textContent = discordWebhookUrl ? "Configurado" : "Não configurado";
+}
+
+function updateSkill(skillId, patch) {
+  const sheet = getState();
+  const skill = sheet.skills[skillId] ?? {
+    training: "untrained",
+    otherBonus: 0,
+  };
+  commitState({
+    skills: {
+      ...sheet.skills,
+      [skillId]: { ...skill, ...patch },
+    },
+  });
+}
+
+function updateVital(vitalId, changes) {
+  const sheet = getState();
+  commitState({
+    vitals: {
+      ...sheet.vitals,
+      [vitalId]: { ...sheet.vitals[vitalId], ...changes },
+    },
+  });
+}
+
+function activateTab(tabId, focus = false) {
+  const tabs = [...document.querySelectorAll("[data-tab]")];
+  for (const tab of tabs) {
+    const active = tab.dataset.tab === tabId;
+    tab.classList.toggle("is-active", active);
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+    if (active && focus) {
+      tab.focus();
+    }
+  }
+  for (const panel of document.querySelectorAll("[data-panel]")) {
+    panel.hidden = panel.dataset.panel !== tabId;
+  }
+}
+
+function formatRoll(skill, result) {
+  const dice = result.rolls.map((roll) => `d20 ${roll}`).join(" · ");
+  const natural = result.natural20 ? " · 20 natural" : "";
+  return `${skill.nome}: [${dice}] → ${result.selectedDie} ${result.bonus >= 0 ? "+" : ""}${result.bonus} = ${result.total}${natural}`;
+}
+
+async function handleRoll(skillId) {
+  const skill = SKILLS.find((entry) => entry.id === skillId);
+  if (!skill) {
+    showToast(`Perícia desconhecida: ${skillId}`, "error");
+    return;
+  }
+
+  try {
+    const result = rollSkillTest(getState(), skillId);
+    showToast(formatRoll(skill, result), result.natural20 ? "success" : "info");
+    if (discordWebhookUrl) {
+      try {
+        await sendRollToDiscord({
+          webhookUrl: discordWebhookUrl,
+          agentName: getState().agentName || "Agente",
+          testName: skill.nome,
+          result,
+        });
+        showToast("Rolagem enviada ao Discord.", "success");
+      } catch (error) {
+        showToast(
+          `Rolagem feita, mas o envio ao Discord falhou: ${describeError(error)}`,
+          "error",
+        );
+      }
+    }
+  } catch (error) {
+    showToast(`Não foi possível rolar: ${describeError(error)}`, "error");
+  }
+}
+
+function updateAgentNumber(field, input, minimum, maximum) {
+  const value = input.valueAsNumber;
+  if (!Number.isInteger(value) || value < minimum || value > maximum) {
+    showToast(`${field} deve ser um inteiro entre ${minimum} e ${maximum}.`, "error");
+    render();
+    return;
+  }
+  commitState({ [field]: value });
+}
+
+function stepNex(direction) {
+  const input = document.querySelector("#agent-nex");
+  const inputValue = input.valueAsNumber;
+  const current = Number.isInteger(inputValue) ? inputValue : getState().nex;
+  const next = Math.max(5, Math.min(99, current + direction * 5));
+  if (next !== current) {
+    commitState({ nex: next });
+  }
+}
+
+function bindAgentControls() {
+  document.querySelector("#agent-name").addEventListener("change", (event) => {
+    commitState({ agentName: event.currentTarget.value.trim() });
+  });
+  document.querySelector("#agent-class").addEventListener("change", (event) => {
+    commitState({ classId: event.currentTarget.value });
+  });
+  document.querySelector("#agent-path").addEventListener("change", (event) => {
+    commitState({ path: event.currentTarget.value.trim() });
+  });
+  document.querySelector("#agent-nex").addEventListener("change", (event) => {
+    updateAgentNumber("nex", event.currentTarget, 5, 99);
+  });
+  document.querySelector("#agent-nex").addEventListener("keydown", (event) => {
+    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      event.preventDefault();
+      stepNex(event.key === "ArrowUp" ? 1 : -1);
+    }
+  });
+  document.querySelector("#nex-increment").addEventListener("click", () => stepNex(1));
+  document.querySelector("#nex-decrement").addEventListener("click", () => stepNex(-1));
+
+  attributesGrid.addEventListener("change", (event) => {
+    const input = event.target.closest("[data-attribute-id]");
+    if (!input) {
+      return;
+    }
+    const value = input.valueAsNumber;
+    if (!Number.isSafeInteger(value) || value < 0) {
+      showToast("Atributo deve ser um inteiro não negativo.", "error");
+      render();
+      return;
+    }
+    const sheet = getState();
+    commitState({
+      attributes: { ...sheet.attributes, [input.dataset.attributeId]: value },
+    });
+  });
+}
+
+function loadImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const image = new Image();
+    image.addEventListener("load", () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(image);
+    }, { once: true });
+    image.addEventListener("error", () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("O arquivo selecionado não pôde ser lido como imagem."));
+    }, { once: true });
+    image.src = objectUrl;
+  });
+}
+
+function encodeCanvas(canvas, quality) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) {
+        resolve(blob);
+      } else {
+        reject(new Error("Não foi possível comprimir a imagem."));
+      }
+    }, "image/jpeg", quality);
+  });
+}
+
+async function compressPhoto(file) {
+  if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
+    throw new TypeError("Selecione uma foto rasterizada (JPEG, PNG, WebP, GIF ou AVIF).");
+  }
+  if (file.size > MAX_SOURCE_PHOTO_BYTES) {
+    throw new RangeError("A foto original não pode ultrapassar 20 MB.");
+  }
+
+  const image = await loadImageFile(file);
+  const sourceWidth = image.naturalWidth;
+  const sourceHeight = image.naturalHeight;
+  if (!sourceWidth || !sourceHeight) {
+    throw new TypeError("A imagem selecionada não possui dimensões válidas.");
+  }
+
+  let bestBlob;
+  let maxDimension = PHOTO_MAX_DIMENSION;
+  while (maxDimension >= 128) {
+    const scale = Math.min(
+      1,
+      maxDimension / Math.max(sourceWidth, sourceHeight),
+    );
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(sourceWidth * scale));
+    canvas.height = Math.max(1, Math.round(sourceHeight * scale));
+    const context = canvas.getContext("2d", { alpha: false });
+    if (!context) {
+      throw new Error("Este navegador não oferece suporte à compressão de imagens.");
+    }
+    context.fillStyle = "#0b0d12";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    for (const quality of [0.82, 0.68, 0.54, 0.42]) {
+      const blob = await encodeCanvas(canvas, quality);
+      if (!bestBlob || blob.size < bestBlob.size) {
+        bestBlob = blob;
+      }
+      if (blob.size <= MAX_STORED_PHOTO_BYTES) {
+        return blob;
+      }
+    }
+    maxDimension = Math.floor(maxDimension * 0.75);
+  }
+
+  if (bestBlob?.size <= MAX_STORED_PHOTO_BYTES) {
+    return bestBlob;
+  }
+  throw new RangeError("A foto não pôde ser comprimida abaixo de 300 KB.");
+}
+
+function readBlobAsDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.addEventListener("load", () => {
+      if (typeof reader.result === "string") {
+        resolve(reader.result);
+      } else {
+        reject(new Error("Não foi possível preparar a foto para salvamento."));
+      }
+    }, { once: true });
+    reader.addEventListener("error", () => {
+      reject(reader.error ?? new Error("Não foi possível ler a foto comprimida."));
+    }, { once: true });
+    reader.readAsDataURL(blob);
+  });
+}
+
+function bindPhotoControls() {
+  const photoInput = document.querySelector("#photo-file");
+  document.querySelector("#photo-change").addEventListener("click", () => {
+    photoInput.click();
+  });
+
+  document.querySelector("#photo-remove").addEventListener("click", () => {
+    commitState({ photo: "" }, "Foto removida e ficha salva.");
+  });
+
+  photoInput.addEventListener("change", async (event) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    showToast("Comprimindo a foto do personagem…", "info");
+    try {
+      const compressed = await compressPhoto(file);
+      const photo = await readBlobAsDataUrl(compressed);
+      commitState(
+        { photo },
+        `Foto comprimida para ${Math.max(1, Math.round(compressed.size / 1024))} KB e salva.`,
+      );
+    } catch (error) {
+      showToast(`Não foi possível salvar a foto: ${describeError(error)}`, "error");
+    } finally {
+      input.value = "";
+    }
+  });
+}
+
+function bindVitals() {
+  vitalsList.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-vital-step]");
+    if (!button) {
+      return;
+    }
+    const vitalId = button.dataset.vitalStep;
+    const vital = getState().vitals[vitalId];
+    const delta = Number(button.dataset.delta);
+    const current = Math.max(0, Math.min(vital.max, vital.current + delta));
+    updateVital(vitalId, { current });
+  });
+
+  vitalsList.addEventListener("change", (event) => {
+    const input = event.target.closest("[data-vital-max]");
+    if (!input) {
+      return;
+    }
+    const max = input.valueAsNumber;
+    if (!Number.isSafeInteger(max) || max < 0) {
+      showToast("O máximo do recurso deve ser um inteiro não negativo.", "error");
+      render();
+      return;
+    }
+    const current = getState().vitals[input.dataset.vitalMax];
+    updateVital(input.dataset.vitalMax, {
+      max,
+      current: Math.min(current.current, max),
+    });
+  });
+}
+
+function bindSkills() {
+  skillsList.addEventListener("change", (event) => {
+    const select = event.target.closest("[data-skill-training]");
+    if (select) {
+      updateSkill(select.dataset.skillTraining, { training: select.value });
+      return;
+    }
+
+    const input = event.target.closest("[data-skill-bonus]");
+    if (input) {
+      const value = input.value === "" ? 0 : input.valueAsNumber;
+      if (!Number.isFinite(value)) {
+        showToast("Outros bônus deve ser um número válido.", "error");
+        render();
+        return;
+      }
+      updateSkill(input.dataset.skillBonus, { otherBonus: value });
+    }
+  });
+
+  skillsList.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-roll-skill]");
+    if (button && !button.disabled) {
+      void handleRoll(button.dataset.rollSkill);
+    }
+  });
+}
+
+function bindTabs() {
+  const tabs = [...document.querySelectorAll("[data-tab]")];
+  for (const tab of tabs) {
+    tab.addEventListener("click", () => activateTab(tab.dataset.tab));
+    tab.addEventListener("keydown", (event) => {
+      const currentIndex = tabs.indexOf(tab);
+      let nextIndex = currentIndex;
+      if (event.key === "ArrowRight") {
+        nextIndex = (currentIndex + 1) % tabs.length;
+      } else if (event.key === "ArrowLeft") {
+        nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+      } else if (event.key === "Home") {
+        nextIndex = 0;
+      } else if (event.key === "End") {
+        nextIndex = tabs.length - 1;
+      } else {
+        return;
+      }
+      event.preventDefault();
+      activateTab(tabs[nextIndex].dataset.tab, true);
+    });
+  }
+  activateTab(tabs[0].dataset.tab);
+}
+
+function bindRituals() {
+  document.querySelector("#ritual-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const nameInput = document.querySelector("#ritual-name");
+    const name = nameInput.value.trim();
+    const circle = Number(document.querySelector("#ritual-circle").value);
+    if (!name) {
+      showToast("Informe o nome do ritual.", "error");
+      return;
+    }
+
+    const sheet = getState();
+    const saved = commitState({
+      rituals: [...sheet.rituals, { id: createEntryId("ritual"), name, circle }],
+    }, "Ritual adicionado e ficha salva.");
+    if (saved) {
+      event.currentTarget.reset();
+    }
+  });
+
+  ritualsList.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-remove-ritual]");
+    if (!button) {
+      return;
+    }
+    const rituals = getState().rituals.filter(
+      (ritual) => ritual.id !== button.dataset.removeRitual,
+    );
+    commitState({ rituals }, "Ritual removido e ficha salva.");
+  });
+}
+
+function bindInventory() {
+  document.querySelector("#inventory-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const nameInput = document.querySelector("#item-name");
+    const loadInput = document.querySelector("#item-load");
+    const name = nameInput.value.trim();
+    const load = loadInput.valueAsNumber;
+    if (!name || !Number.isFinite(load) || load < 0) {
+      showToast("Informe um equipamento e uma carga válida.", "error");
+      return;
+    }
+
+    const sheet = getState();
+    const inventory = [
+      ...sheet.inventory,
+      { id: createEntryId("item"), name, load },
+    ];
+    const carriedLoad = inventory.reduce((total, item) => total + item.load, 0);
+    const saved = commitState(
+      { inventory, carriedLoad },
+      "Equipamento adicionado e ficha salva.",
+    );
+    if (saved) {
+      event.currentTarget.reset();
+      loadInput.value = "1";
+    }
+  });
+
+  inventoryList.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-remove-item]");
+    if (!button) {
+      return;
+    }
+    const inventory = getState().inventory.filter(
+      (item) => item.id !== button.dataset.removeItem,
+    );
+    const carriedLoad = inventory.reduce((total, item) => total + item.load, 0);
+    commitState({ inventory, carriedLoad }, "Equipamento removido e ficha salva.");
+  });
+}
+
+function safeFileName(value) {
+  const slug = value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return slug || "agente";
+}
+
+function bindJsonActions() {
+  document.querySelector("#export-json").addEventListener("click", () => {
+    try {
+      const blob = new Blob([exportState()], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `ficha-${safeFileName(getState().agentName)}.json`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast("Ficha exportada para JSON.");
+    } catch (error) {
+      showToast(`Não foi possível exportar: ${describeError(error)}`, "error");
+    }
+  });
+
+  document.querySelector("#import-json").addEventListener("click", () => {
+    importFile.click();
+  });
+
+  importFile.addEventListener("change", async (event) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) {
+      return;
+    }
+    try {
+      const parsed = JSON.parse(await file.text());
+      const normalized = normalizeSheet(parsed);
+      importState(JSON.stringify(normalized));
+      showToast("Ficha importada e salva localmente.");
+    } catch (error) {
+      showToast(`Não foi possível importar: ${describeError(error)}`, "error");
+    } finally {
+      input.value = "";
+    }
+  });
+}
+
+function bindWebhook() {
+  const dialog = webhookDialog;
+  document.querySelector("#webhook-open").addEventListener("click", () => {
+    webhookInput.value = discordWebhookUrl;
+    dialog.showModal();
+    webhookInput.focus();
+  });
+
+  const closeDialog = () => dialog.close();
+  document.querySelector("#webhook-close").addEventListener("click", closeDialog);
+  document.querySelector("#webhook-cancel").addEventListener("click", closeDialog);
+
+  document.querySelector("#webhook-clear").addEventListener("click", () => {
+    discordWebhookUrl = "";
+    webhookInput.value = "";
+    updateWebhookStatus();
+    closeDialog();
+    showToast("Webhook removido desta sessão.", "info");
+  });
+
+  webhookForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    try {
+      discordWebhookUrl = validateDiscordWebhookUrl(webhookInput.value.trim());
+      updateWebhookStatus();
+      closeDialog();
+      showToast("Webhook configurado somente para esta sessão.");
+    } catch (error) {
+      showToast(`Webhook inválido: ${describeError(error)}`, "error");
+    }
+  });
+}
+
+function initialize() {
+  const normalized = normalizeSheet(getState());
+  replaceState(normalized);
+  buildStaticControls();
+  bindAgentControls();
+  bindPhotoControls();
+  bindVitals();
+  bindSkills();
+  bindTabs();
+  bindRituals();
+  bindInventory();
+  bindJsonActions();
+  bindWebhook();
+  subscribe(render);
+  render(normalized);
+}
+
+initialize();

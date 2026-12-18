@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b0d12">
+    <meta
+      name="description"
+      content="Ficha digital de agente de Ordem Paranormal RPG."
+    >
+    <title>ORDO // Ficha do agente</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script type="module" src="js/ui-player.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html" aria-label="ORDO, ficha do agente">
+        <span class="brand-mark" aria-hidden="true">O</span>
+        <span class="brand-copy">
+          <strong>ORDO</strong>
+          <span>REALITAS // AGENTE</span>
+        </span>
+      </a>
+
+      <div class="agent-controls">
+        <label class="field field-agent">
+          <span>Nome do agente</span>
+          <input id="agent-name" name="agentName" type="text" maxlength="80" placeholder="Identificação">
+        </label>
+        <label class="field">
+          <span>Classe</span>
+          <select id="agent-class" name="classId"></select>
+        </label>
+        <label class="field field-path">
+          <span>Trilha</span>
+          <input id="agent-path" name="path" type="text" maxlength="80" placeholder="Não definida">
+        </label>
+        <div class="field field-nex">
+          <label class="field-label" for="agent-nex">NEX</label>
+          <span class="input-suffix nex-input">
+            <input id="agent-nex" name="nex" type="number" min="5" max="99" step="1" inputmode="numeric" aria-label="NEX" title="Use as setas para alterar em passos de 5 ou digite um valor exato.">
+            <span>%</span>
+            <span class="nex-stepper">
+              <button id="nex-increment" type="button" aria-label="Aumentar NEX em 5">▲</button>
+              <button id="nex-decrement" type="button" aria-label="Diminuir NEX em 5">▼</button>
+            </span>
+          </span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="webhook-open" class="button button-subtle" type="button">
+          <span class="button-indicator" aria-hidden="true"></span>
+          Webhook Discord
+          <span id="webhook-status" class="webhook-status">Não configurado</span>
+        </button>
+        <button id="export-json" class="button button-subtle" type="button">Exportar JSON</button>
+        <button id="import-json" class="button button-primary" type="button">Importar JSON</button>
+        <input id="import-file" class="visually-hidden" type="file" accept="application/json,.json">
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="sheet-sidebar" aria-label="Resumo da ficha">
+        <section class="panel">
+          <div class="agent-profile">
+            <div class="portrait-frame">
+              <div id="photo-placeholder" class="photo-placeholder" aria-hidden="true">OR</div>
+              <img id="agent-photo" class="agent-photo" alt="Foto do personagem" hidden>
+              <button id="photo-change" class="photo-change" type="button" aria-label="Adicionar ou trocar foto">Foto +</button>
+            </div>
+            <div class="agent-profile-copy">
+              <div class="section-heading">
+                <div>
+                  <p class="eyebrow">01 // ATRIBUTOS</p>
+                  <h1>Agente</h1>
+                </div>
+                <span class="status-chip"><span class="status-dot"></span> LOCAL</span>
+              </div>
+              <button id="photo-remove" class="photo-remove" type="button" hidden>Remover foto</button>
+            </div>
+            <input id="photo-file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif">
+          </div>
+          <div id="attributes-grid" class="attributes-grid"></div>
+        </section>
+
+        <section class="panel">
+          <div class="section-heading section-heading-compact">
+            <div>
+              <p class="eyebrow">02 // CONDIÇÃO</p>
+              <h2>Recursos</h2>
+            </div>
+            <span class="eyebrow">ATUAL / MÁX.</span>
+          </div>
+          <div id="vitals-list" class="vitals-list"></div>
+        </section>
+
+        <section class="panel">
+          <div class="section-heading section-heading-compact">
+            <div>
+              <p class="eyebrow">03 // DERIVADOS</p>
+              <h2>Prontidão</h2>
+            </div>
+            <span class="status-chip status-chip-alert">ATIVO</span>
+          </div>
+          <div id="derived-stats" class="derived-grid"></div>
+        </section>
+      </aside>
+
+      <section class="main-panel" aria-label="Detalhes do agente">
+        <div class="panel main-panel-inner">
+          <nav class="tabs" role="tablist" aria-label="Seções da ficha">
+            <button id="tab-skills" class="tab-button is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-skills" data-tab="skills">Perícias <span>28</span></button>
+            <button id="tab-combat" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="panel-combat" data-tab="combat">Combate</button>
+            <button id="tab-rituals" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="panel-rituals" data-tab="rituals">Rituais</button>
+            <button id="tab-inventory" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="panel-inventory" data-tab="inventory">Inventário</button>
+          </nav>
+
+          <section id="panel-skills" class="tab-panel" role="tabpanel" aria-labelledby="tab-skills" data-panel="skills">
+            <div class="content-heading">
+              <div>
+                <p class="eyebrow">TESTES // PERÍCIAS</p>
+                <h2>Competências</h2>
+                <p class="section-description">Ajuste o grau de treinamento e role diretamente pela ficha.</p>
+              </div>
+              <div class="legend">
+                <span><i class="legend-dot legend-trained"></i> Treinada</span>
+                <span><i class="legend-dot legend-required"></i> Exige treino</span>
+              </div>
+            </div>
+            <div id="skills-list" class="skills-list"></div>
+          </section>
+
+          <section id="panel-combat" class="tab-panel" role="tabpanel" aria-labelledby="tab-combat" data-panel="combat" hidden>
+            <div class="content-heading">
+              <div>
+                <p class="eyebrow">PROTOCOLO // CONFRONTO</p>
+                <h2>Combate</h2>
+                <p class="section-description">Valores derivados da ficha e regras atuais.</p>
+              </div>
+            </div>
+            <div id="combat-stats" class="combat-stats"></div>
+            <div class="notice-card">
+              <span class="notice-mark" aria-hidden="true">!</span>
+              <p>Bloqueio reduz o dano recebido; Esquiva soma o bônus de Reflexos à Defesa para o ataque escolhido.</p>
+            </div>
+          </section>
+
+          <section id="panel-rituals" class="tab-panel" role="tabpanel" aria-labelledby="tab-rituals" data-panel="rituals" hidden>
+            <div class="content-heading">
+              <div>
+                <p class="eyebrow">ARQUIVO // OUTRO LADO</p>
+                <h2>Rituais</h2>
+                <p class="section-description">Mantenha os rituais conhecidos registrados na ficha.</p>
+              </div>
+            </div>
+            <form id="ritual-form" class="entry-form">
+              <label class="field entry-name">
+                <span>Nome do ritual</span>
+                <input id="ritual-name" type="text" maxlength="100" required placeholder="Ex.: nome do ritual">
+              </label>
+              <label class="field entry-circle">
+                <span>Círculo</span>
+                <select id="ritual-circle">
+                  <option value="1">1º</option>
+                  <option value="2">2º</option>
+                  <option value="3">3º</option>
+                  <option value="4">4º</option>
+                </select>
+              </label>
+              <button class="button button-primary" type="submit">Adicionar ritual</button>
+            </form>
+            <div id="rituals-list" class="entry-list"></div>
+          </section>
+
+          <section id="panel-inventory" class="tab-panel" role="tabpanel" aria-labelledby="tab-inventory" data-panel="inventory" hidden>
+            <div class="content-heading">
+              <div>
+                <p class="eyebrow">EQUIPAMENTO // CARGA</p>
+                <h2>Inventário</h2>
+                <p class="section-description">A carga total atualiza o limite e o deslocamento automaticamente.</p>
+              </div>
+            </div>
+            <form id="inventory-form" class="entry-form">
+              <label class="field entry-name">
+                <span>Equipamento</span>
+                <input id="item-name" type="text" maxlength="100" required placeholder="Nome do item">
+              </label>
+              <label class="field entry-weight">
+                <span>Espaços</span>
+                <input id="item-load" type="number" min="0" step="0.5" inputmode="decimal" value="1" required>
+              </label>
+              <button class="button button-primary" type="submit">Adicionar item</button>
+            </form>
+            <div class="inventory-summary">
+              <span>Carga carregada</span>
+              <strong id="inventory-load">0 / 0 espaços</strong>
+            </div>
+            <div id="inventory-list" class="entry-list"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="webhook-dialog" class="webhook-dialog">
+      <form id="webhook-form">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">INTEGRAÇÃO // DISCORD</p>
+            <h2>Webhook de rolagens</h2>
+          </div>
+          <button id="webhook-close" class="icon-button" type="button" aria-label="Fechar">×</button>
+        </div>
+        <p class="section-description">O endereço fica somente nesta sessão e não é incluído na ficha exportada.</p>
+        <label class="field webhook-field">
+          <span>URL do webhook</span>
+          <input id="webhook-url" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/...">
+        </label>
+        <div class="dialog-actions">
+          <button id="webhook-clear" class="button button-subtle" type="button">Remover</button>
+          <button id="webhook-cancel" class="button button-subtle" type="button">Cancelar</button>
+          <button class="button button-primary" type="submit">Salvar nesta sessão</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast-region" class="toast-region" aria-live="polite" aria-relevant="additions"></div>
+  </body>
+</html>
