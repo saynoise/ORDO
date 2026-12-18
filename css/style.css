@@ -313,9 +313,9 @@ a:focus-visible {
 .workspace {
   display: grid;
   width: min(1600px, 100%);
-  grid-template-columns: minmax(270px, 340px) minmax(0, 1fr);
+  grid-template-columns: minmax(230px, 0.72fr) minmax(450px, 1.5fr) minmax(250px, 0.9fr);
   align-items: start;
-  gap: 20px;
+  gap: 14px;
   margin: 0 auto;
   padding: 24px clamp(18px, 3vw, 46px) 48px;
 }
@@ -676,12 +676,82 @@ progress::-moz-progress-bar {
   font-weight: 500;
 }
 
-.main-panel {
+.skills-panel,
+.details-panel {
   min-width: 0;
 }
 
-.main-panel-inner {
-  min-height: 640px;
+.skills-panel-inner {
+  padding: 16px 12px;
+}
+
+.skills-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.skills-panel-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 5px 0 0;
+  font-size: 19px;
+  letter-spacing: -0.035em;
+}
+
+.skill-count {
+  display: grid;
+  min-width: 21px;
+  height: 21px;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--panel-raised);
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+}
+
+.skill-search {
+  flex: 0 1 155px;
+  min-width: 96px;
+}
+
+.skill-search input {
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 10px;
+}
+
+.skill-search input::placeholder {
+  color: var(--faint);
+}
+
+.skills-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 9px 0 12px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.skills-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.skills-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .tabs {
@@ -725,24 +795,43 @@ progress::-moz-progress-bar {
   background: var(--red);
 }
 
-.tab-button span {
-  display: grid;
-  min-width: 19px;
-  height: 19px;
-  place-items: center;
-  border-radius: 5px;
-  background: var(--panel-raised);
-  color: var(--muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 9px;
-}
-
 .tab-panel {
-  padding: 24px;
+  padding: 16px;
 }
 
 .tab-panel[hidden] {
   display: none;
+}
+
+.details-panel .tabs {
+  padding: 0 6px;
+}
+
+.details-panel .tab-button {
+  min-height: 48px;
+  padding: 0 8px;
+  font-size: 10px;
+}
+
+.details-panel .content-heading h2 {
+  font-size: 20px;
+}
+
+.details-panel .section-description {
+  font-size: 10px;
+}
+
+.details-panel .entry-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(82px, 0.45fr);
+  gap: 9px;
+  margin: 14px 0;
+  padding: 11px;
+}
+
+.details-panel .entry-name,
+.details-panel .entry-form > .button {
+  grid-column: 1 / -1;
 }
 
 .content-heading {
@@ -750,7 +839,7 @@ progress::-moz-progress-bar {
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
 }
 
 .content-heading h2 {
@@ -765,21 +854,6 @@ progress::-moz-progress-bar {
   line-height: 1.6;
 }
 
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding-bottom: 2px;
-  color: var(--muted);
-  font-size: 10px;
-}
-
-.legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .legend-dot {
   width: 6px;
   height: 6px;
@@ -791,11 +865,6 @@ progress::-moz-progress-bar {
   background: var(--amber);
 }
 
-.skills-table-wrap {
-  width: 100%;
-  overflow-x: auto;
-}
-
 .skills-table {
   width: 100%;
   border-collapse: collapse;
@@ -803,11 +872,11 @@ progress::-moz-progress-bar {
 }
 
 .skills-table thead th {
-  padding: 0 10px 10px;
+  padding: 0 3px 7px;
   border-bottom: 1px solid var(--line-strong);
   color: var(--muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 9px;
+  font-size: 7px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-align: left;
@@ -815,11 +884,11 @@ progress::-moz-progress-bar {
 }
 
 .skills-table thead th:nth-child(2) {
-  width: 12%;
+  width: 9%;
 }
 
 .skills-table thead th:nth-child(3) {
-  width: 19%;
+  width: 25%;
 }
 
 .skills-table thead th:nth-child(4) {
@@ -827,12 +896,12 @@ progress::-moz-progress-bar {
 }
 
 .skills-table thead th:nth-child(5) {
-  width: 11%;
+  width: 12%;
   text-align: center;
 }
 
 .skills-table thead th:last-child {
-  width: 54px;
+  width: 32px;
 }
 
 .skills-table tbody tr {
@@ -847,7 +916,7 @@ progress::-moz-progress-bar {
 .skills-table tbody th,
 .skills-table tbody td {
   min-width: 0;
-  padding: 6px 10px;
+  padding: 3px 2px;
   vertical-align: middle;
 }
 
@@ -855,9 +924,9 @@ progress::-moz-progress-bar {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   color: #dfe3eb;
-  font-size: 11px;
+  font-size: 9px;
   font-weight: 650;
 }
 
@@ -875,13 +944,13 @@ progress::-moz-progress-bar {
 
 .skill-required {
   flex: 0 0 auto;
-  padding: 2px 4px;
+  padding: 1px 3px;
   border: 1px solid rgb(233 184 108 / 30%);
   border-radius: 4px;
   background: rgb(233 184 108 / 10%);
   color: var(--amber);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 7px;
+  font-size: 6px;
   letter-spacing: 0.04em;
 }
 
@@ -890,13 +959,13 @@ progress::-moz-progress-bar {
   display: block;
   width: 100%;
   min-width: 0;
-  height: 30px;
-  padding: 0 7px;
+  height: 25px;
+  padding: 0 4px;
   border: 1px solid var(--line);
   border-radius: 5px;
   background: var(--panel);
   color: var(--text);
-  font-size: 10px;
+  font-size: 8px;
 }
 
 .skill-other-cell input {
@@ -920,8 +989,8 @@ progress::-moz-progress-bar {
 
 .roll-button {
   display: grid;
-  width: 34px;
-  height: 32px;
+  width: 29px;
+  height: 27px;
   margin-left: auto;
   place-items: center;
   border: 1px solid rgb(239 82 98 / 28%);
@@ -930,7 +999,7 @@ progress::-moz-progress-bar {
   color: #ff8791;
   cursor: pointer;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 800;
 }
 
@@ -948,24 +1017,122 @@ progress::-moz-progress-bar {
 
 .combat-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
 }
 
 .combat-stat {
-  padding: 17px;
+  padding: 11px;
 }
 
 .combat-stat .stat-value {
-  font-size: 24px;
+  font-size: 20px;
+}
+
+.attack-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgb(0 0 0 / 12%);
+}
+
+.attack-name,
+.attack-form > .button {
+  grid-column: 1 / -1;
+}
+
+.attack-form .field > span:first-child {
+  font-size: 8px;
+}
+
+.attack-form .field input,
+.attack-form .field select {
+  height: 32px;
+  font-size: 10px;
+}
+
+.attack-dice {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.attack-dice > span {
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.attack-form .attack-dice input {
+  width: 48px;
+  flex: 0 1 48px;
+  text-align: center;
+}
+
+.attack-dice select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.attack-list {
+  display: grid;
+  gap: 7px;
+}
+
+.attack-item {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgb(0 0 0 / 11%);
+}
+
+.attack-item-details {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.attack-item-details strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attack-item-details span {
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 8px;
+}
+
+.attack-item-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+
+.attack-roll {
+  min-height: 30px;
+  padding: 0 8px;
+  font-size: 9px;
 }
 
 .notice-card {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  margin-top: 18px;
-  padding: 14px;
+  margin-top: 12px;
+  padding: 10px;
   border: 1px solid rgb(233 184 108 / 23%);
   border-radius: 8px;
   background: rgb(233 184 108 / 5%);
@@ -987,7 +1154,7 @@ progress::-moz-progress-bar {
 .notice-card p {
   margin: 1px 0 0;
   color: #b7ad9c;
-  font-size: 11px;
+  font-size: 9px;
   line-height: 1.6;
 }
 
@@ -1224,13 +1391,23 @@ progress::-moz-progress-bar {
   }
 
   .workspace {
+    grid-template-columns: minmax(230px, 0.75fr) minmax(0, 1.5fr);
     padding-top: 18px;
+  }
+
+  .details-panel {
+    grid-column: 2;
   }
 }
 
 @media (max-width: 920px) {
   .workspace {
     grid-template-columns: 1fr;
+  }
+
+  .skills-panel,
+  .details-panel {
+    grid-column: 1;
   }
 
   .sheet-sidebar {
@@ -1243,14 +1420,11 @@ progress::-moz-progress-bar {
     grid-row: span 2;
   }
 
-  .main-panel-inner {
-    min-height: auto;
-  }
 }
 
 @media (max-width: 760px) {
-  .skills-table-wrap {
-    overflow: visible;
+  .skills-grid {
+    grid-template-columns: 1fr;
   }
 
   .skills-table {
@@ -1270,7 +1444,7 @@ progress::-moz-progress-bar {
 
   .skills-table tbody {
     display: grid;
-    gap: 7px;
+    gap: 4px;
   }
 
   .skills-table tbody .skill-row {
@@ -1281,8 +1455,8 @@ progress::-moz-progress-bar {
       "other other total";
     grid-template-columns: minmax(0, 1fr) minmax(74px, 0.8fr) 44px;
     align-items: center;
-    gap: 2px 8px;
-    padding: 8px;
+    gap: 2px 6px;
+    padding: 6px;
     border: 1px solid var(--line);
     border-radius: 8px;
     background: rgb(0 0 0 / 11%);

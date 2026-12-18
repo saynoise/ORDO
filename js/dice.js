@@ -1,6 +1,8 @@
 import { SKILLS } from "./data.js";
 import { calculateSkillBonus } from "./rules.js";
 
+export const DAMAGE_DIE_SIDES = Object.freeze([4, 6, 8, 10, 12, 20]);
+
 function validateAttribute(attribute) {
   if (!Number.isSafeInteger(attribute) || attribute < 0) {
     throw new RangeError("Attribute must be a non-negative integer.");
@@ -26,6 +28,19 @@ function rollD20(random) {
   return Math.floor(value * 20) + 1;
 }
 
+function rollDamageDie(sides, random) {
+  const value = random();
+  if (
+    typeof value !== "number" ||
+    !Number.isFinite(value) ||
+    value < 0 ||
+    value >= 1
+  ) {
+    throw new RangeError("Random source must return a number in [0, 1).");
+  }
+  return Math.floor(value * sides) + 1;
+}
+
 export function rollTest(attribute, bonus = 0, random = Math.random) {
   validateAttribute(attribute);
   validateBonus(bonus);
@@ -45,6 +60,39 @@ export function rollTest(attribute, bonus = 0, random = Math.random) {
     bonus,
     total: selectedDie + bonus,
     natural20: selectedDie === 20,
+  };
+}
+
+export function rollAttackTest(
+  attribute,
+  bonus = 0,
+  damageDiceCount = 1,
+  damageDieSides = 6,
+  random = Math.random,
+) {
+  if (
+    !Number.isSafeInteger(damageDiceCount) ||
+    damageDiceCount < 1 ||
+    damageDiceCount > 20
+  ) {
+    throw new RangeError("Damage dice count must be an integer between 1 and 20.");
+  }
+  if (!DAMAGE_DIE_SIDES.includes(damageDieSides)) {
+    throw new RangeError("Damage die sides must be one of the supported die sizes.");
+  }
+
+  const test = rollTest(attribute, bonus, random);
+  const damageRolls = Array.from(
+    { length: damageDiceCount },
+    () => rollDamageDie(damageDieSides, random),
+  );
+  return {
+    ...test,
+    damage: {
+      rolls: damageRolls,
+      sides: damageDieSides,
+      total: damageRolls.reduce((sum, roll) => sum + roll, 0),
+    },
   };
 }
 

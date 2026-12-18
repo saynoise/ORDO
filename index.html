@@ -107,113 +107,154 @@
         </section>
       </aside>
 
-      <section class="main-panel" aria-label="Detalhes do agente">
-        <div class="panel main-panel-inner">
-          <nav class="tabs" role="tablist" aria-label="Seções da ficha">
-            <button id="tab-skills" class="tab-button is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-skills" data-tab="skills">Perícias <span>28</span></button>
-            <button id="tab-combat" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="panel-combat" data-tab="combat">Combate</button>
-            <button id="tab-rituals" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="panel-rituals" data-tab="rituals">Rituais</button>
-            <button id="tab-inventory" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="panel-inventory" data-tab="inventory">Inventário</button>
-          </nav>
-
-          <section id="panel-skills" class="tab-panel" role="tabpanel" aria-labelledby="tab-skills" data-panel="skills">
-            <div class="content-heading">
-              <div>
-                <p class="eyebrow">TESTES // PERÍCIAS</p>
-                <h2>Competências</h2>
-                <p class="section-description">Ajuste o grau de treinamento e role diretamente pela ficha.</p>
-              </div>
-              <div class="legend">
-                <span><i class="legend-dot legend-trained"></i> Treinada</span>
-                <span><i class="legend-dot legend-required"></i> Exige treino</span>
-              </div>
+      <section class="skills-panel panel" aria-label="Perícias do agente">
+        <div class="skills-panel-inner">
+          <div class="skills-panel-heading">
+            <div>
+              <p class="eyebrow">TESTES // PERÍCIAS</p>
+              <h2>Competências <span class="skill-count">28</span></h2>
             </div>
-            <div class="skills-table-wrap">
-              <table class="skills-table">
-                <caption class="visually-hidden">Perícias, atributos e bônus do agente</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Perícia</th>
-                    <th scope="col">Atributo</th>
-                    <th scope="col">Treinamento</th>
-                    <th scope="col">Outros</th>
-                    <th scope="col">Total</th>
-                    <th scope="col"><span class="visually-hidden">Rolagem</span></th>
-                  </tr>
-                </thead>
-                <tbody id="skills-list"></tbody>
-              </table>
-            </div>
-          </section>
-
-          <section id="panel-combat" class="tab-panel" role="tabpanel" aria-labelledby="tab-combat" data-panel="combat" hidden>
-            <div class="content-heading">
-              <div>
-                <p class="eyebrow">PROTOCOLO // CONFRONTO</p>
-                <h2>Combate</h2>
-                <p class="section-description">Valores derivados da ficha e regras atuais.</p>
-              </div>
-            </div>
-            <div id="combat-stats" class="combat-stats"></div>
-            <div class="notice-card">
-              <span class="notice-mark" aria-hidden="true">!</span>
-              <p>Bloqueio reduz o dano recebido; Esquiva soma o bônus de Reflexos à Defesa para o ataque escolhido.</p>
-            </div>
-          </section>
-
-          <section id="panel-rituals" class="tab-panel" role="tabpanel" aria-labelledby="tab-rituals" data-panel="rituals" hidden>
-            <div class="content-heading">
-              <div>
-                <p class="eyebrow">ARQUIVO // OUTRO LADO</p>
-                <h2>Rituais</h2>
-                <p class="section-description">Mantenha os rituais conhecidos registrados na ficha.</p>
-              </div>
-            </div>
-            <form id="ritual-form" class="entry-form">
-              <label class="field entry-name">
-                <span>Nome do ritual</span>
-                <input id="ritual-name" type="text" maxlength="100" required placeholder="Ex.: nome do ritual">
-              </label>
-              <label class="field entry-circle">
-                <span>Círculo</span>
-                <select id="ritual-circle">
-                  <option value="1">1º</option>
-                  <option value="2">2º</option>
-                  <option value="3">3º</option>
-                  <option value="4">4º</option>
-                </select>
-              </label>
-              <button class="button button-primary" type="submit">Adicionar ritual</button>
-            </form>
-            <div id="rituals-list" class="entry-list"></div>
-          </section>
-
-          <section id="panel-inventory" class="tab-panel" role="tabpanel" aria-labelledby="tab-inventory" data-panel="inventory" hidden>
-            <div class="content-heading">
-              <div>
-                <p class="eyebrow">EQUIPAMENTO // CARGA</p>
-                <h2>Inventário</h2>
-                <p class="section-description">A carga total atualiza o limite e o deslocamento automaticamente.</p>
-              </div>
-            </div>
-            <form id="inventory-form" class="entry-form">
-              <label class="field entry-name">
-                <span>Equipamento</span>
-                <input id="item-name" type="text" maxlength="100" required placeholder="Nome do item">
-              </label>
-              <label class="field entry-weight">
-                <span>Espaços</span>
-                <input id="item-load" type="number" min="0" step="0.5" inputmode="decimal" value="1" required>
-              </label>
-              <button class="button button-primary" type="submit">Adicionar item</button>
-            </form>
-            <div class="inventory-summary">
-              <span>Carga carregada</span>
-              <strong id="inventory-load">0 / 0 espaços</strong>
-            </div>
-            <div id="inventory-list" class="entry-list"></div>
-          </section>
+            <label class="skill-search">
+              <span class="visually-hidden">Buscar perícia</span>
+              <input id="skill-search" type="search" placeholder="Buscar perícia…">
+            </label>
+          </div>
+          <div class="skills-legend">
+            <span><i class="legend-dot legend-trained"></i> Treinada</span>
+            <span><i class="legend-dot legend-required"></i> Exige treino</span>
+          </div>
+          <div id="skills-list" class="skills-grid">
+            <table class="skills-table">
+              <caption class="visually-hidden">Perícias de Acrobacia a Intuição</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Perícia</th>
+                  <th scope="col">Atr.</th>
+                  <th scope="col">Treino</th>
+                  <th scope="col">Outros</th>
+                  <th scope="col">Total</th>
+                  <th scope="col"><span class="visually-hidden">Rolagem</span></th>
+                </tr>
+              </thead>
+              <tbody data-skill-column></tbody>
+            </table>
+            <table class="skills-table">
+              <caption class="visually-hidden">Perícias de Investigação a Vontade</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Perícia</th>
+                  <th scope="col">Atr.</th>
+                  <th scope="col">Treino</th>
+                  <th scope="col">Outros</th>
+                  <th scope="col">Total</th>
+                  <th scope="col"><span class="visually-hidden">Rolagem</span></th>
+                </tr>
+              </thead>
+              <tbody data-skill-column></tbody>
+            </table>
+          </div>
+          <p id="skill-search-empty" class="empty-state" hidden>Nenhuma perícia encontrada.</p>
         </div>
+      </section>
+
+      <section class="details-panel panel" aria-label="Combate, rituais e inventário">
+        <nav class="tabs" role="tablist" aria-label="Detalhes do agente">
+          <button id="tab-combat" class="tab-button is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-combat" data-tab="combat">Combate</button>
+          <button id="tab-rituals" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="panel-rituals" data-tab="rituals">Rituais</button>
+          <button id="tab-inventory" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="panel-inventory" data-tab="inventory">Inventário</button>
+        </nav>
+
+        <section id="panel-combat" class="tab-panel" role="tabpanel" aria-labelledby="tab-combat" data-panel="combat">
+          <div class="content-heading">
+            <div>
+              <p class="eyebrow">PROTOCOLO // CONFRONTO</p>
+              <h2>Combate</h2>
+              <p class="section-description">Crie ataques, escolha o atributo do teste e configure os dados de dano.</p>
+            </div>
+          </div>
+          <div id="combat-stats" class="combat-stats"></div>
+          <form id="attack-form" class="attack-form">
+            <label class="field attack-name">
+              <span>Nome do ataque</span>
+              <input id="attack-name" type="text" maxlength="100" required placeholder="Ex.: Fuzil de assalto">
+            </label>
+            <label class="field">
+              <span>Atributo do teste</span>
+              <select id="attack-attribute" required></select>
+            </label>
+            <label class="field">
+              <span>Dado de dano</span>
+              <span class="attack-dice">
+                <input id="attack-dice-count" type="number" min="1" max="20" step="1" value="1" required aria-label="Quantidade de dados de dano">
+                <span aria-hidden="true">d</span>
+                <select id="attack-die-sides" aria-label="Lados do dado de dano" required></select>
+              </span>
+            </label>
+            <label class="field">
+              <span>Bônus no teste</span>
+              <input id="attack-bonus" type="number" step="1" value="0">
+            </label>
+            <button class="button button-primary" type="submit">Criar ataque</button>
+          </form>
+          <div id="attacks-list" class="attack-list"></div>
+          <div class="notice-card">
+            <span class="notice-mark" aria-hidden="true">!</span>
+            <p>O atributo define a quantidade de d20 no teste. O dado configurado é rolado para o dano.</p>
+          </div>
+        </section>
+
+        <section id="panel-rituals" class="tab-panel" role="tabpanel" aria-labelledby="tab-rituals" data-panel="rituals" hidden>
+          <div class="content-heading">
+            <div>
+              <p class="eyebrow">ARQUIVO // OUTRO LADO</p>
+              <h2>Rituais</h2>
+              <p class="section-description">Mantenha os rituais conhecidos registrados na ficha.</p>
+            </div>
+          </div>
+          <form id="ritual-form" class="entry-form">
+            <label class="field entry-name">
+              <span>Nome do ritual</span>
+              <input id="ritual-name" type="text" maxlength="100" required placeholder="Ex.: nome do ritual">
+            </label>
+            <label class="field entry-circle">
+              <span>Círculo</span>
+              <select id="ritual-circle">
+                <option value="1">1º</option>
+                <option value="2">2º</option>
+                <option value="3">3º</option>
+                <option value="4">4º</option>
+              </select>
+            </label>
+            <button class="button button-primary" type="submit">Adicionar ritual</button>
+          </form>
+          <div id="rituals-list" class="entry-list"></div>
+        </section>
+
+        <section id="panel-inventory" class="tab-panel" role="tabpanel" aria-labelledby="tab-inventory" data-panel="inventory" hidden>
+          <div class="content-heading">
+            <div>
+              <p class="eyebrow">EQUIPAMENTO // CARGA</p>
+              <h2>Inventário</h2>
+              <p class="section-description">A carga total atualiza o limite e o deslocamento automaticamente.</p>
+            </div>
+          </div>
+          <form id="inventory-form" class="entry-form">
+            <label class="field entry-name">
+              <span>Equipamento</span>
+              <input id="item-name" type="text" maxlength="100" required placeholder="Nome do item">
+            </label>
+            <label class="field entry-weight">
+              <span>Espaços</span>
+              <input id="item-load" type="number" min="0" step="0.5" inputmode="decimal" value="1" required>
+            </label>
+            <button class="button button-primary" type="submit">Adicionar item</button>
+          </form>
+          <div class="inventory-summary">
+            <span>Carga carregada</span>
+            <strong id="inventory-load">0 / 0 espaços</strong>
+          </div>
+          <div id="inventory-list" class="entry-list"></div>
+        </section>
       </section>
     </main>
 
