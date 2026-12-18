@@ -1,0 +1,60 @@
+# ORDO — Ficha digital de agente
+
+**Versão atual: 1.0.0**
+
+Ficha web estática para organizar personagens de **Ordem Paranormal RPG**. O projeto usa HTML, CSS e JavaScript nativo, sem etapa de build ou servidor de aplicação.
+
+> Projeto independente feito por fãs; não é afiliado nem endossado pelos criadores de Ordem Paranormal RPG.
+
+## Recursos
+
+- Cadastro de agente, classe, trilha, NEX e atributos.
+- Acompanhamento de PV, PE e SAN, com resumo de defesa, bloqueio, esquiva e outros valores derivados.
+- Perícias em tabela, com treinamento, bônus adicionais e rolagens de dados.
+- Abas para perícias, combate, rituais e inventário.
+- Salvamento automático no armazenamento local do navegador.
+- Importação e exportação da ficha em JSON.
+- Foto do personagem redimensionada e comprimida antes de ser salva.
+- Envio opcional das rolagens para um webhook do Discord.
+- Layout responsivo com tema escuro.
+
+## Como executar
+
+Como o projeto usa módulos JavaScript, abra-o por um servidor HTTP local, não diretamente por `file://`.
+
+1. Na pasta do projeto, inicie o servidor:
+
+   ```powershell
+   py -m http.server 8000
+   ```
+
+2. Acesse <http://localhost:8000> no navegador.
+
+O projeto também pode ser publicado no GitHub Pages configurando a branch `main` e a pasta raiz como origem de publicação.
+
+## Dados e privacidade
+
+A ficha é salva no `localStorage` do navegador e não é enviada a um servidor do ORDO. Os dados não são sincronizados entre navegadores ou dispositivos; exporte um JSON para manter um backup ou transferir a ficha.
+
+A URL do webhook do Discord é mantida apenas durante a sessão da página e não é incluída no JSON exportado. Quando configurado, o webhook recebe os resultados das rolagens. Use uma URL privada e não a compartilhe.
+
+## Estrutura do projeto
+
+- `index.html`: interface da ficha.
+- `css/style.css`: estilos e comportamento responsivo.
+- `js/data.js`: catálogos de atributos, perícias, classes e graus de treinamento.
+- `js/state.js`: estado da ficha, persistência local e importação/exportação JSON.
+- `js/rules.js`: cálculos de perícias, defesa, bloqueio, esquiva, deslocamento, carga e limite de PE por turno.
+- `js/dice.js`: rolagens de testes e seleção do dado.
+- `js/discord.js`: validação do webhook e envio de resultados ao Discord.
+- `js/ui-player.js`: renderização da interface e interação com o jogador.
+
+## Versionamento
+
+O projeto usa versionamento semântico (`MAJOR.MINOR.PATCH`):
+
+- **MAJOR**: mudança incompatível no formato da ficha ou no comportamento existente.
+- **MINOR**: funcionalidade nova compatível com as fichas existentes.
+- **PATCH**: correção de erro ou melhoria compatível.
+
+Ao entregar uma alteração, atualize a versão atual neste README conforme o impacto da mudança.
