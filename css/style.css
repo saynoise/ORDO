@@ -1166,6 +1166,11 @@ progress::-moz-progress-bar {
   border-left-color: #54b9e8;
 }
 
+.toast-exit {
+  pointer-events: none;
+  animation: toast-out 180ms ease-in forwards;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -1184,6 +1189,13 @@ progress::-moz-progress-bar {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(7px);
   }
 }
 

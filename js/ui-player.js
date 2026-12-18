@@ -41,6 +41,9 @@ const DEFAULT_SHEET = {
 const MAX_SOURCE_PHOTO_BYTES = 20 * 1024 * 1024;
 const MAX_STORED_PHOTO_BYTES = 300 * 1024;
 const PHOTO_MAX_DIMENSION = 512;
+const MAX_TOASTS = 3;
+const TOAST_DURATION_MS = 2200;
+const TOAST_FADE_MS = 180;
 
 const VITALS = [
   { id: "pv", name: "PV", label: "Pontos de vida" },
@@ -69,6 +72,8 @@ const webhookForm = document.querySelector("#webhook-form");
 const webhookInput = document.querySelector("#webhook-url");
 
 let discordWebhookUrl = "";
+let queuedToast = null;
+const toastTimers = new WeakMap();
 
 function assertRecord(value, label) {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
@@ -279,13 +284,70 @@ function normalizeSheet(value) {
   };
 }
 
-function showToast(message, type = "success") {
+function appendToast({ message, type }) {
   const toast = document.createElement("div");
   toast.className = `toast${type === "error" ? " toast-error" : type === "info" ? " toast-info" : ""}`;
   toast.setAttribute("role", type === "error" ? "alert" : "status");
   toast.textContent = message;
   toastRegion.append(toast);
-  window.setTimeout(() => toast.remove(), 4800);
+  const dismissTimer = window.setTimeout(() => dismissToast(toast), TOAST_DURATION_MS);
+  toastTimers.set(toast, { dismissTimer, fadeTimer: null });
+}
+
+function flushQueuedToast() {
+  if (!queuedToast || toastRegion.children.length >= MAX_TOASTS) {
+    return;
+  }
+  const nextToast = queuedToast;
+  queuedToast = null;
+  appendToast(nextToast);
+}
+
+function dismissToast(toast) {
+  if (toast.classList.contains("toast-exit")) {
+    return;
+  }
+
+  const timers = toastTimers.get(toast);
+  if (timers) {
+    window.clearTimeout(timers.dismissTimer);
+  }
+  toast.classList.add("toast-exit");
+  const fadeTimer = window.setTimeout(() => {
+    toast.remove();
+    toastTimers.delete(toast);
+    flushQueuedToast();
+  }, TOAST_FADE_MS);
+  toastTimers.set(toast, { dismissTimer: null, fadeTimer });
+}
+
+function showToast(message, type = "success") {
+  const nextToast = { message, type };
+  if (toastRegion.children.length < MAX_TOASTS) {
+    appendToast(nextToast);
+    return;
+  }
+
+  const oldestToast = toastRegion.firstElementChild;
+  if (oldestToast.classList.contains("toast-exit")) {
+    if (queuedToast) {
+      queuedToast = nextToast;
+      return;
+    }
+
+    const timers = toastTimers.get(oldestToast);
+    if (timers) {
+      window.clearTimeout(timers.dismissTimer);
+      window.clearTimeout(timers.fadeTimer);
+      toastTimers.delete(oldestToast);
+    }
+    oldestToast.remove();
+    appendToast(nextToast);
+    return;
+  }
+
+  queuedToast = nextToast;
+  dismissToast(oldestToast);
 }
 
 function describeError(error) {
