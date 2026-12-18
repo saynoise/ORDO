@@ -791,35 +791,71 @@ progress::-moz-progress-bar {
   background: var(--amber);
 }
 
-.skills-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
-  gap: 8px;
+.skills-table-wrap {
+  width: 100%;
+  overflow-x: auto;
 }
 
-.skill-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(68px, 0.9fr) 54px 42px 32px;
-  align-items: center;
-  gap: 9px;
+.skills-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.skills-table thead th {
+  padding: 0 10px 10px;
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.skills-table thead th:nth-child(2) {
+  width: 12%;
+}
+
+.skills-table thead th:nth-child(3) {
+  width: 19%;
+}
+
+.skills-table thead th:nth-child(4) {
+  width: 15%;
+}
+
+.skills-table thead th:nth-child(5) {
+  width: 11%;
+  text-align: center;
+}
+
+.skills-table thead th:last-child {
+  width: 54px;
+}
+
+.skills-table tbody tr {
+  border-bottom: 1px solid rgb(40 46 58 / 72%);
+  transition: background 140ms ease;
+}
+
+.skills-table tbody tr:hover {
+  background: rgb(255 255 255 / 2%);
+}
+
+.skills-table tbody th,
+.skills-table tbody td {
   min-width: 0;
-  padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: rgb(0 0 0 / 11%);
-  transition: border-color 140ms ease, background 140ms ease;
-}
-
-.skill-card:hover {
-  border-color: var(--line-strong);
-  background: rgb(255 255 255 / 1.5%);
+  padding: 6px 10px;
+  vertical-align: middle;
 }
 
 .skill-name {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   color: #dfe3eb;
   font-size: 11px;
   font-weight: 650;
@@ -831,53 +867,62 @@ progress::-moz-progress-bar {
   white-space: nowrap;
 }
 
-.skill-meta {
-  display: block;
-  margin-top: 4px;
-  color: var(--faint);
+.skill-attribute {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 8px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 10px;
+  font-weight: 700;
 }
 
 .skill-required {
   flex: 0 0 auto;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--amber);
+  padding: 2px 4px;
+  border: 1px solid rgb(233 184 108 / 30%);
+  border-radius: 4px;
+  background: rgb(233 184 108 / 10%);
+  color: var(--amber);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 7px;
+  letter-spacing: 0.04em;
 }
 
-.skill-card select,
-.skill-card input {
+.skill-training-cell select,
+.skill-other-cell input {
+  display: block;
   width: 100%;
   min-width: 0;
-  height: 31px;
+  height: 30px;
   padding: 0 7px;
   border: 1px solid var(--line);
   border-radius: 5px;
   background: var(--panel);
-  color: var(--muted);
+  color: var(--text);
   font-size: 10px;
 }
 
-.skill-card input {
+.skill-other-cell input {
+  text-align: center;
+}
+
+.skill-total-cell {
   text-align: center;
 }
 
 .skill-total {
   color: var(--text);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
-  text-align: center;
+}
+
+.skill-roll-cell {
+  text-align: right;
 }
 
 .roll-button {
   display: grid;
   width: 34px;
-  height: 34px;
+  height: 32px;
+  margin-left: auto;
   place-items: center;
   border: 1px solid rgb(239 82 98 / 28%);
   border-radius: 7px;
@@ -1182,6 +1227,128 @@ progress::-moz-progress-bar {
   }
 }
 
+@media (max-width: 760px) {
+  .skills-table-wrap {
+    overflow: visible;
+  }
+
+  .skills-table {
+    display: block;
+    table-layout: auto;
+  }
+
+  .skills-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .skills-table tbody {
+    display: grid;
+    gap: 7px;
+  }
+
+  .skills-table tbody .skill-row {
+    display: grid;
+    grid-template-areas:
+      "name attribute roll"
+      "training training total"
+      "other other total";
+    grid-template-columns: minmax(0, 1fr) minmax(74px, 0.8fr) 44px;
+    align-items: center;
+    gap: 2px 8px;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: rgb(0 0 0 / 11%);
+  }
+
+  .skills-table tbody th,
+  .skills-table tbody td {
+    min-width: 0;
+    padding: 3px 2px;
+    border: 0;
+  }
+
+  .skill-name-cell {
+    grid-area: name;
+    display: block;
+  }
+
+  .skill-attribute {
+    grid-area: attribute;
+    display: flex;
+    justify-content: flex-end;
+    gap: 5px;
+    color: var(--muted);
+  }
+
+  .skill-attribute::before,
+  .skill-training-cell::before,
+  .skill-other-cell::before,
+  .skill-total-cell::before {
+    color: var(--faint);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .skill-attribute::before {
+    content: "Atrib.";
+  }
+
+  .skill-training-cell {
+    grid-area: training;
+    display: grid;
+    grid-template-columns: 78px minmax(0, 1fr);
+    align-items: center;
+    gap: 7px;
+  }
+
+  .skill-training-cell::before {
+    content: "Treino";
+  }
+
+  .skill-other-cell {
+    grid-area: other;
+    display: grid;
+    grid-template-columns: 78px minmax(0, 1fr);
+    align-items: center;
+    gap: 7px;
+  }
+
+  .skill-other-cell::before {
+    content: "Outros";
+  }
+
+  .skill-total-cell {
+    grid-area: total;
+    display: flex;
+    align-self: stretch;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border-left: 1px solid var(--line) !important;
+  }
+
+  .skill-total-cell::before {
+    content: "Total";
+  }
+
+  .skill-roll-cell {
+    grid-area: roll;
+    display: flex;
+    justify-content: flex-end;
+  }
+}
+
 @media (max-width: 680px) {
   .topbar {
     position: static;
@@ -1252,20 +1419,6 @@ progress::-moz-progress-bar {
     gap: 10px;
   }
 
-  .skills-list {
-    grid-template-columns: 1fr;
-  }
-
-  .skill-card {
-    grid-template-columns: minmax(0, 1.2fr) minmax(64px, 0.9fr) 48px 36px 30px;
-    gap: 5px;
-    padding: 7px;
-  }
-
-  .skill-name {
-    font-size: 10px;
-  }
-
   .topbar-actions .button {
     gap: 4px;
     font-size: 9px;
@@ -1309,17 +1462,6 @@ progress::-moz-progress-bar {
 
   .dialog-actions .button {
     flex: 1 1 30%;
-  }
-}
-
-@media (max-width: 400px) {
-  .skill-card {
-    grid-template-columns: minmax(0, 1fr) 52px 44px 32px;
-    gap: 6px;
-  }
-
-  .skill-copy {
-    grid-column: 1 / -1;
   }
 }
 

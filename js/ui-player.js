@@ -385,38 +385,45 @@ function buildVitalControls() {
   }
 }
 
-function buildSkillCard(skill) {
-  const card = createElement("article", "skill-card");
-  card.dataset.skillCard = skill.id;
+function buildSkillRow(skill) {
+  const row = document.createElement("tr");
+  row.className = "skill-row";
+  row.dataset.skillRow = skill.id;
 
-  const copy = createElement("div", "skill-copy");
+  const nameCell = createElement("th", "skill-name-cell");
+  nameCell.scope = "row";
   const name = createElement("div", "skill-name");
   name.append(createElement("span", "", skill.nome));
   if (skill.exigeTreino) {
-    const marker = createElement("span", "skill-required");
+    const marker = createElement("span", "skill-required", "REQ");
     marker.title = "Exige treinamento";
     marker.setAttribute("aria-label", "Exige treinamento");
     name.append(marker);
   }
+  nameCell.append(name);
+
   const attributeName = ATTRIBUTES.find(({ id }) => id === skill.atributoBase)?.nome;
-  copy.append(name, createElement(
-    "span",
-    "skill-meta",
-    `${skill.atributoBase} · ${attributeName}${skill.exigeTreino ? " · EXIGE TREINO" : ""}`,
-  ));
+  const attributeCell = createElement("td", "skill-attribute", skill.atributoBase);
+  attributeCell.dataset.label = "Atributo";
+  attributeCell.title = attributeName;
 
   const trainingSelect = document.createElement("select");
   trainingSelect.dataset.skillTraining = skill.id;
   trainingSelect.setAttribute("aria-label", `Grau de treinamento: ${skill.nome}`);
+  trainingSelect.title = "Grau de treinamento";
   for (const [training, bonus] of Object.entries(TRAINING_BONUS)) {
     const option = createElement(
       "option",
       "",
-      `${bonus} · ${TRAINING_LABELS[training]}`,
+      `${bonus >= 0 ? "+" : ""}${bonus} ${TRAINING_LABELS[training]}`,
     );
     option.value = training;
+    option.title = TRAINING_LABELS[training];
     trainingSelect.append(option);
   }
+  const trainingCell = createElement("td", "skill-training-cell");
+  trainingCell.dataset.label = "Treinamento";
+  trainingCell.append(trainingSelect);
 
   const otherBonus = document.createElement("input");
   otherBonus.type = "number";
@@ -425,23 +432,31 @@ function buildSkillCard(skill) {
   otherBonus.dataset.skillBonus = skill.id;
   otherBonus.setAttribute("aria-label", `Outros bônus: ${skill.nome}`);
   otherBonus.title = "Outros bônus";
+  const otherCell = createElement("td", "skill-other-cell");
+  otherCell.dataset.label = "Outros";
+  otherCell.append(otherBonus);
 
   const total = createElement("output", "skill-total", "+0");
   total.dataset.skillTotal = skill.id;
   total.setAttribute("aria-label", `Bônus total: ${skill.nome}`);
+  const totalCell = createElement("td", "skill-total-cell");
+  totalCell.dataset.label = "Total";
+  totalCell.append(total);
 
   const roll = createElement("button", "roll-button", "d20");
   roll.type = "button";
   roll.dataset.rollSkill = skill.id;
   roll.setAttribute("aria-label", `Rolar ${skill.nome}`);
+  const rollCell = createElement("td", "skill-roll-cell");
+  rollCell.append(roll);
 
-  card.append(copy, trainingSelect, otherBonus, total, roll);
-  return card;
+  row.append(nameCell, attributeCell, trainingCell, otherCell, totalCell, rollCell);
+  return row;
 }
 
 function buildSkillControls() {
   for (const skill of SKILLS) {
-    skillsList.append(buildSkillCard(skill));
+    skillsList.append(buildSkillRow(skill));
   }
 }
 
@@ -508,16 +523,18 @@ function renderSkills(sheet) {
       training: "untrained",
       otherBonus: 0,
     };
-    const card = skillsList.querySelector(`[data-skill-card="${skill.id}"]`);
-    const select = card.querySelector(`[data-skill-training="${skill.id}"]`);
-    const otherBonus = card.querySelector(`[data-skill-bonus="${skill.id}"]`);
-    const total = card.querySelector(`[data-skill-total="${skill.id}"]`);
-    const roll = card.querySelector(`[data-roll-skill="${skill.id}"]`);
+    const row = skillsList.querySelector(`[data-skill-row="${skill.id}"]`);
+    const select = row.querySelector(`[data-skill-training="${skill.id}"]`);
+    const otherBonus = row.querySelector(`[data-skill-bonus="${skill.id}"]`);
+    const total = row.querySelector(`[data-skill-total="${skill.id}"]`);
+    const roll = row.querySelector(`[data-roll-skill="${skill.id}"]`);
     const bonus = calculateSkillBonus(sheet, skill.id);
     const requiredWithoutTraining =
       skill.exigeTreino && skillState.training === "untrained";
 
     select.value = skillState.training;
+    select.title =
+      `${TRAINING_LABELS[skillState.training]} · ${TRAINING_BONUS[skillState.training] >= 0 ? "+" : ""}${TRAINING_BONUS[skillState.training]}`;
     otherBonus.value = String(skillState.otherBonus);
     total.textContent = `${bonus >= 0 ? "+" : ""}${bonus}`;
     roll.disabled = requiredWithoutTraining;
