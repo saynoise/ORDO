@@ -46,6 +46,18 @@
             </span>
           </span>
         </div>
+        <label class="field">
+          <span>Nome do jogador</span>
+          <input id="player-name" name="playerName" type="text" maxlength="80" placeholder="Jogador">
+        </label>
+        <label class="field">
+          <span>Origem</span>
+          <input id="agent-origin" name="origin" type="text" maxlength="80" placeholder="Origem do agente">
+        </label>
+        <label class="field field-campaign">
+          <span>Nome da campanha</span>
+          <input id="campaign-name" name="campaignName" type="text" maxlength="100" placeholder="Campanha">
+        </label>
       </div>
 
       <div class="topbar-actions">
@@ -186,7 +198,7 @@
             <label class="field">
               <span>Dado de dano</span>
               <span class="attack-dice">
-                <input id="attack-dice-count" type="number" min="1" max="20" step="1" value="1" required aria-label="Quantidade de dados de dano">
+                <input id="attack-dice-count" class="dice-count-input" type="number" min="1" max="20" step="1" value="1" required aria-label="Quantidade de dados de dano">
                 <span aria-hidden="true">d</span>
                 <select id="attack-die-sides" aria-label="Lados do dado de dano" required></select>
               </span>
@@ -232,7 +244,7 @@
                 <label class="ritual-roll-variant">
                   <span>Normal</span>
                   <span class="ritual-roll-fields">
-                    <input id="ritual-normal-count" type="number" min="0" max="20" step="1" value="0" aria-label="Quantidade de dados da forma normal">
+                    <input id="ritual-normal-count" class="dice-count-input" type="number" min="0" max="20" step="1" value="0" aria-label="Quantidade de dados da forma normal">
                     <span aria-hidden="true">d</span>
                     <select id="ritual-normal-sides" aria-label="Lados do dado da forma normal"></select>
                   </span>
@@ -240,7 +252,7 @@
                 <label class="ritual-roll-variant">
                   <span>Discente</span>
                   <span class="ritual-roll-fields">
-                    <input id="ritual-discente-count" type="number" min="0" max="20" step="1" value="0" aria-label="Quantidade de dados da forma discente">
+                    <input id="ritual-discente-count" class="dice-count-input" type="number" min="0" max="20" step="1" value="0" aria-label="Quantidade de dados da forma discente">
                     <span aria-hidden="true">d</span>
                     <select id="ritual-discente-sides" aria-label="Lados do dado da forma discente"></select>
                   </span>
@@ -248,7 +260,7 @@
                 <label class="ritual-roll-variant">
                   <span>Verdadeiro</span>
                   <span class="ritual-roll-fields">
-                    <input id="ritual-verdadeiro-count" type="number" min="0" max="20" step="1" value="0" aria-label="Quantidade de dados da forma verdadeira">
+                    <input id="ritual-verdadeiro-count" class="dice-count-input" type="number" min="0" max="20" step="1" value="0" aria-label="Quantidade de dados da forma verdadeira">
                     <span aria-hidden="true">d</span>
                     <select id="ritual-verdadeiro-sides" aria-label="Lados do dado da forma verdadeira"></select>
                   </span>

@@ -28,6 +28,9 @@ const DEFAULT_SHEET = {
   agentName: "",
   classId: "combatente",
   path: "",
+  playerName: "",
+  origin: "",
+  campaignName: "",
   photo: "",
   nex: 5,
   attributes: { AGI: 1, FOR: 1, INT: 1, PRE: 1, VIG: 1 },
@@ -325,13 +328,28 @@ function normalizeSheet(value) {
 
   const agentName = sheet.agentName ?? DEFAULT_SHEET.agentName;
   const path = sheet.path ?? DEFAULT_SHEET.path;
+  const playerName = sheet.playerName ?? DEFAULT_SHEET.playerName;
+  const origin = sheet.origin ?? DEFAULT_SHEET.origin;
+  const campaignName = sheet.campaignName ?? DEFAULT_SHEET.campaignName;
   const photo = sheet.photo ?? DEFAULT_SHEET.photo;
   if (
     typeof agentName !== "string" ||
     typeof path !== "string" ||
+    typeof playerName !== "string" ||
+    typeof origin !== "string" ||
+    typeof campaignName !== "string" ||
     typeof photo !== "string"
   ) {
-    throw new TypeError("Agent name, path, and photo must be strings.");
+    throw new TypeError("Character and campaign details must be strings.");
+  }
+  if (
+    agentName.length > 80 ||
+    path.length > 80 ||
+    playerName.length > 80 ||
+    origin.length > 80 ||
+    campaignName.length > 100
+  ) {
+    throw new RangeError("Character and campaign details exceed their length limits.");
   }
   if (photo) {
     const dataUrlMatch = photo.match(/^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
@@ -360,6 +378,9 @@ function normalizeSheet(value) {
     agentName,
     classId,
     path,
+    playerName,
+    origin,
+    campaignName,
     photo,
     nex,
     attributes: normalizedAttributes,
@@ -889,6 +910,9 @@ function render(sheet = getState()) {
   document.querySelector("#agent-name").value = sheet.agentName;
   document.querySelector("#agent-class").value = sheet.classId;
   document.querySelector("#agent-path").value = sheet.path;
+  document.querySelector("#player-name").value = sheet.playerName;
+  document.querySelector("#agent-origin").value = sheet.origin;
+  document.querySelector("#campaign-name").value = sheet.campaignName;
   document.querySelector("#agent-nex").value = String(sheet.nex);
   renderPhoto(sheet.photo);
 
@@ -1084,6 +1108,15 @@ function bindAgentControls() {
   });
   document.querySelector("#agent-path").addEventListener("change", (event) => {
     commitState({ path: event.currentTarget.value.trim() });
+  });
+  document.querySelector("#player-name").addEventListener("change", (event) => {
+    commitState({ playerName: event.currentTarget.value.trim() });
+  });
+  document.querySelector("#agent-origin").addEventListener("change", (event) => {
+    commitState({ origin: event.currentTarget.value.trim() });
+  });
+  document.querySelector("#campaign-name").addEventListener("change", (event) => {
+    commitState({ campaignName: event.currentTarget.value.trim() });
   });
   document.querySelector("#agent-nex").addEventListener("change", (event) => {
     updateAgentNumber("nex", event.currentTarget, 5, 99);

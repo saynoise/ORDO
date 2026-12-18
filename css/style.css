@@ -125,8 +125,16 @@ a:focus-visible {
 .agent-controls {
   display: grid;
   flex: 1 1 auto;
-  grid-template-columns: minmax(145px, 1.3fr) minmax(135px, 0.9fr) minmax(120px, 0.9fr) 96px;
-  gap: 10px;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.field-agent {
+  grid-column: span 2;
+}
+
+.field-campaign {
   min-width: 0;
 }
 
@@ -1297,6 +1305,16 @@ progress::-moz-progress-bar {
   text-align: center;
 }
 
+.dice-count-input {
+  appearance: textfield;
+}
+
+.dice-count-input::-webkit-inner-spin-button,
+.dice-count-input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
 .attack-dice select {
   flex: 1 1 auto;
   min-width: 0;
@@ -1601,7 +1619,7 @@ progress::-moz-progress-bar {
   }
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1500px) {
   .topbar {
     flex-wrap: wrap;
     gap: 12px 22px;
@@ -1609,7 +1627,20 @@ progress::-moz-progress-bar {
 
   .agent-controls {
     order: 2;
-    flex-basis: calc(100% - 250px);
+    flex: 1 0 100%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .topbar-actions {
+    order: 1;
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 1180px) {
+  .agent-controls {
+    order: 2;
+    flex-basis: 100%;
   }
 
   .topbar-actions {
@@ -1797,7 +1828,8 @@ progress::-moz-progress-bar {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .field-nex {
+  .field-nex,
+  .field-campaign {
     grid-column: span 2;
   }
 
