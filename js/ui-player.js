@@ -12,6 +12,7 @@ import {
   DAMAGE_DIE_SIDES,
   rollAttackTest,
   rollDice,
+  rollTest,
   rollSkillTest,
 } from "./dice.js";
 import { sendRollToDiscord, validateDiscordWebhookUrl } from "./discord.js";
@@ -75,6 +76,7 @@ const TRAINING_LABELS = {
 
 const toastRegion = document.querySelector("#toast-region");
 const attributesGrid = document.querySelector("#attributes-grid");
+const attributesToggle = document.querySelector("#attributes-toggle");
 const vitalsList = document.querySelector("#vitals-list");
 const skillsList = document.querySelector("#skills-list");
 const skillSearch = document.querySelector("#skill-search");
@@ -92,6 +94,7 @@ const webhookInput = document.querySelector("#webhook-url");
 
 let discordWebhookUrl = "";
 let queuedToast = null;
+let attributesEditing = false;
 const collapsedRituals = new Set();
 const toastTimers = new WeakMap();
 
@@ -507,8 +510,10 @@ function buildAttributeControls() {
     input.min = "0";
     input.step = "1";
     input.inputMode = "numeric";
+    input.readOnly = true;
     input.dataset.attributeId = attribute.id;
     input.setAttribute("aria-label", attribute.nome);
+    input.setAttribute("aria-readonly", "true");
     label.htmlFor = input.id;
     card.append(label, input);
     attributesGrid.append(card);
@@ -906,6 +911,25 @@ function renderAttacks(attacks) {
   }
 }
 
+function updateAttributeEditMode() {
+  const label = attributesEditing ? "Bloquear atributos" : "Editar atributos";
+  attributesToggle.textContent = attributesEditing ? "Bloquear" : "Editar";
+  attributesToggle.classList.toggle("is-editing", attributesEditing);
+  attributesToggle.setAttribute("aria-label", label);
+  attributesToggle.setAttribute("aria-pressed", String(attributesEditing));
+  attributesToggle.title = attributesEditing
+    ? "Bloquear os atributos e usar os valores para rolagens."
+    : "Liberar os atributos para edição.";
+
+  for (const input of attributesGrid.querySelectorAll("[data-attribute-id]")) {
+    input.readOnly = !attributesEditing;
+    input.setAttribute("aria-readonly", String(!attributesEditing));
+    input.title = attributesEditing
+      ? "Edite o valor do atributo."
+      : "Clique para rolar este atributo.";
+  }
+}
+
 function render(sheet = getState()) {
   document.querySelector("#agent-name").value = sheet.agentName;
   document.querySelector("#agent-class").value = sheet.classId;
@@ -920,6 +944,7 @@ function render(sheet = getState()) {
     attributesGrid.querySelector(`[data-attribute-id="${attribute.id}"]`).value =
       String(sheet.attributes[attribute.id]);
   }
+  updateAttributeEditMode();
 
   function renderPhoto(photo) {
     const image = document.querySelector("#agent-photo");
@@ -1035,6 +1060,44 @@ async function handleRoll(skillId) {
   }
 }
 
+async function handleAttributeRoll(attributeId) {
+  const attribute = ATTRIBUTES.find((entry) => entry.id === attributeId);
+  if (!attribute) {
+    showToast(`Atributo desconhecido: ${attributeId}`, "error");
+    return;
+  }
+
+  try {
+    const sheet = getState();
+    const result = rollTest(sheet.attributes[attributeId]);
+    const dice = result.rolls.map((roll) => `d20 ${roll}`).join(" · ");
+    const natural = result.natural20 ? " · 20 natural" : "";
+    showToast(
+      `${attribute.sigla}: [${dice}] → ${result.selectedDie} +0 = ${result.total}${natural}`,
+      result.natural20 ? "success" : "info",
+    );
+
+    if (discordWebhookUrl) {
+      try {
+        await sendRollToDiscord({
+          webhookUrl: discordWebhookUrl,
+          agentName: sheet.agentName || "Agente",
+          testName: `Atributo ${attribute.sigla}`,
+          result,
+        });
+        showToast("Rolagem do atributo enviada ao Discord.", "success");
+      } catch (error) {
+        showToast(
+          `Atributo rolado, mas o envio ao Discord falhou: ${describeError(error)}`,
+          "error",
+        );
+      }
+    }
+  } catch (error) {
+    showToast(`Não foi possível rolar o atributo: ${describeError(error)}`, "error");
+  }
+}
+
 async function handleAttackRoll(attackId) {
   const attack = getState().attacks.find((entry) => entry.id === attackId);
   if (!attack) {
@@ -1129,6 +1192,24 @@ function bindAgentControls() {
   });
   document.querySelector("#nex-increment").addEventListener("click", () => stepNex(1));
   document.querySelector("#nex-decrement").addEventListener("click", () => stepNex(-1));
+
+  attributesToggle.addEventListener("click", () => {
+    attributesEditing = !attributesEditing;
+    updateAttributeEditMode();
+    if (attributesEditing) {
+      attributesGrid.querySelector("[data-attribute-id]")?.focus();
+      showToast("Atributos liberados para edição.", "info");
+    } else {
+      showToast("Atributos bloqueados.", "info");
+    }
+  });
+
+  attributesGrid.addEventListener("click", (event) => {
+    const input = event.target.closest("[data-attribute-id]");
+    if (input && !attributesEditing) {
+      void handleAttributeRoll(input.dataset.attributeId);
+    }
+  });
 
   attributesGrid.addEventListener("change", (event) => {
     const input = event.target.closest("[data-attribute-id]");

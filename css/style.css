@@ -392,6 +392,24 @@ a:focus-visible {
   color: #f27b86;
 }
 
+.attribute-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.attribute-edit-button {
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: 9px;
+}
+
+.attribute-edit-button.is-editing {
+  border-color: rgb(233 184 108 / 45%);
+  background: rgb(233 184 108 / 9%);
+  color: var(--amber);
+}
+
 .attributes-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -427,6 +445,23 @@ a:focus-visible {
   font-size: 19px;
   font-weight: 700;
   text-align: center;
+  appearance: textfield;
+}
+
+.attribute-card input::-webkit-inner-spin-button,
+.attribute-card input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+.attribute-card input[readonly] {
+  cursor: pointer;
+}
+
+.attribute-card input:not([readonly]) {
+  cursor: text;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 4%);
 }
 
 .section-heading-compact {
