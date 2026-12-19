@@ -1555,6 +1555,17 @@ progress::-moz-progress-bar {
   min-height: 36px;
 }
 
+.creation-toggle {
+  width: 100%;
+  justify-content: center;
+  margin: 0 0 14px;
+}
+
+.creation-form,
+.details-panel .creation-form {
+  margin-top: 0;
+}
+
 .entry-list {
   display: grid;
   gap: 8px;

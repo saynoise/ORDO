@@ -218,7 +218,16 @@
             </div>
           </div>
           <div id="combat-stats" class="combat-stats"></div>
-          <form id="attack-form" class="attack-form">
+          <button
+            class="button button-subtle creation-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="attack-form"
+            data-create-toggle
+            data-open-label="Novo ataque +"
+            data-close-label="Fechar formulário"
+          >Novo ataque +</button>
+          <form id="attack-form" class="attack-form creation-form" data-creation-form hidden>
             <label class="field attack-name">
               <span>Nome do ataque</span>
               <input id="attack-name" type="text" maxlength="100" required placeholder="Ex.: Fuzil de assalto">
@@ -256,7 +265,16 @@
               <p class="section-description">Mantenha os rituais conhecidos registrados na ficha.</p>
             </div>
           </div>
-          <form id="ritual-form" class="ritual-form">
+          <button
+            class="button button-subtle creation-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="ritual-form"
+            data-create-toggle
+            data-open-label="Novo ritual +"
+            data-close-label="Fechar formulário"
+          >Novo ritual +</button>
+          <form id="ritual-form" class="ritual-form creation-form" data-creation-form hidden>
             <label class="field entry-name">
               <span>Nome do ritual</span>
               <input id="ritual-name" type="text" maxlength="100" required placeholder="Ex.: nome do ritual">
@@ -312,7 +330,16 @@
               <p class="section-description">Registre habilidades com título e descrição.</p>
             </div>
           </div>
-          <form id="ability-form" class="ability-form">
+          <button
+            class="button button-subtle creation-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="ability-form"
+            data-create-toggle
+            data-open-label="Nova habilidade +"
+            data-close-label="Fechar formulário"
+          >Nova habilidade +</button>
+          <form id="ability-form" class="ability-form creation-form" data-creation-form hidden>
             <label class="field">
               <span>Título</span>
               <input id="ability-title" type="text" maxlength="100" required placeholder="Nome da habilidade">
@@ -334,7 +361,16 @@
               <p class="section-description">A carga total atualiza o limite e o deslocamento automaticamente.</p>
             </div>
           </div>
-          <form id="inventory-form" class="entry-form">
+          <button
+            class="button button-subtle creation-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="inventory-form"
+            data-create-toggle
+            data-open-label="Novo equipamento +"
+            data-close-label="Fechar formulário"
+          >Novo equipamento +</button>
+          <form id="inventory-form" class="entry-form creation-form" data-creation-form hidden>
             <label class="field entry-name">
               <span>Equipamento</span>
               <input id="item-name" type="text" maxlength="100" required placeholder="Nome do item">

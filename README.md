@@ -1,6 +1,6 @@
 # ORDO — Ficha digital de agente
 
-**Versão atual: 1.7.0**
+**Versão atual: 1.8.0**
 
 Ficha web estática para organizar personagens de **Ordem Paranormal RPG**. O projeto usa HTML, CSS e JavaScript nativo, sem etapa de build ou servidor de aplicação.
 
@@ -18,6 +18,7 @@ Ficha web estática para organizar personagens de **Ordem Paranormal RPG**. O pr
 - Nome do agente exibido no painel de atributos.
 - Perícias em tabela compacta, com busca, treinamento destacado, bônus adicionais e rolagens pelo nome ou pelo botão.
 - Abas de combate, habilidades, rituais e inventário em um painel lateral.
+- Formulários de criação nessas abas recolhidos até o jogador solicitar sua abertura.
 - Criação de ataques com atributo de teste, bônus e dados de dano configuráveis.
 - Cadastro de habilidades com título e descrição.
 - Rituais com dados configuráveis para as formas normal, discente e verdadeira, rolagens individuais e opção de recolher os detalhes.

@@ -1620,6 +1620,27 @@ function bindTabs() {
   activateTab(tabs[0].dataset.tab);
 }
 
+function bindCreateFormToggles() {
+  for (const button of document.querySelectorAll("[data-create-toggle]")) {
+    const form = document.getElementById(button.getAttribute("aria-controls"));
+    if (!form) {
+      throw new Error(`Creation form not found for ${button.textContent}.`);
+    }
+
+    button.addEventListener("click", () => {
+      const isOpen = form.hidden;
+      form.hidden = !isOpen;
+      button.setAttribute("aria-expanded", String(isOpen));
+      button.textContent = isOpen
+        ? button.dataset.closeLabel
+        : button.dataset.openLabel;
+      if (isOpen) {
+        form.querySelector("input, select, textarea")?.focus();
+      }
+    });
+  }
+}
+
 function bindRituals() {
   document.querySelector("#ritual-form").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -1884,6 +1905,7 @@ function initialize() {
   bindSkills();
   bindAttacks();
   bindTabs();
+  bindCreateFormToggles();
   bindRituals();
   bindAbilities();
   bindInventory();
