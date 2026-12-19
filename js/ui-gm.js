@@ -355,10 +355,32 @@ function formatRoll(payload) {
   if (payload.natural20 === true) {
     description += " · 20 natural";
   }
+  if (payload.critical === true) {
+    description += ` · CRÍTICO! dano base x${numberOr(payload.criticalMultiplier, 2)}`;
+  }
   if (isRecord(payload.damage)) {
     const damage = payload.damage;
-    const damageRolls = Array.isArray(damage.rolls) ? damage.rolls.join(" + ") : "";
-    description += ` · Dano ${damage.diceCount}d${damage.dieSides} [${damageRolls}] = ${numberOr(damage.total)}`;
+    if (isRecord(damage.base)) {
+      const baseRolls = Array.isArray(damage.base.rolls)
+        ? damage.base.rolls.join(" + ")
+        : "";
+      description += ` · Dano base ${damage.base.formula}${damage.damageType ? ` ${damage.damageType}` : ""}${baseRolls ? ` [${baseRolls}]` : ""} = ${numberOr(damage.base.total)}`;
+      if (numberOr(damage.attributeBonus) !== 0) {
+        description += ` · Atributo ${damage.attribute} +${numberOr(damage.attributeBonus)}`;
+      }
+      if (Array.isArray(damage.extras)) {
+        for (const extra of damage.extras) {
+          if (isRecord(extra)) {
+            const extraRolls = Array.isArray(extra.rolls) ? extra.rolls.join(" + ") : "";
+            description += ` · Extra ${extra.damageType || ""} ${extra.formula}${extraRolls ? ` [${extraRolls}]` : ""} = ${numberOr(extra.total)}`;
+          }
+        }
+      }
+      description += ` · Dano total = ${numberOr(damage.total)}`;
+    } else {
+      const damageRolls = Array.isArray(damage.rolls) ? damage.rolls.join(" + ") : "";
+      description += ` · Dano ${damage.diceCount}d${damage.dieSides} [${damageRolls}] = ${numberOr(damage.total)}`;
+    }
   } else if (typeof payload.diceCount === "number" && typeof payload.dieSides === "number") {
     description += ` · ${payload.diceCount}d${payload.dieSides}`;
   }

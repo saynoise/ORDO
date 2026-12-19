@@ -296,26 +296,7 @@
             >+ Novo ataque</button>
           </div>
           <form id="attack-form" class="attack-form creation-form" data-creation-form hidden>
-            <label class="field attack-name">
-              <span>Nome do ataque</span>
-              <input id="attack-name" type="text" maxlength="100" required placeholder="Ex.: Fuzil de assalto">
-            </label>
-            <label class="field">
-              <span>Atributo do teste</span>
-              <select id="attack-attribute" required></select>
-            </label>
-            <label class="field">
-              <span>Dado de dano</span>
-              <span class="attack-dice">
-                <input id="attack-dice-count" class="dice-count-input" type="number" min="1" max="20" step="1" value="1" required aria-label="Quantidade de dados de dano">
-                <span aria-hidden="true">d</span>
-                <select id="attack-die-sides" aria-label="Lados do dado de dano" required></select>
-              </span>
-            </label>
-            <label class="field">
-              <span>Bônus no teste</span>
-              <input id="attack-bonus" type="number" step="1" value="0">
-            </label>
+            <div id="attack-form-fields" class="attack-form-fields"></div>
             <button class="button button-primary" type="submit">Criar ataque</button>
           </form>
           <div id="attacks-list" class="attack-list"></div>
@@ -505,6 +486,23 @@
         </div>
         <div class="dialog-actions">
           <button class="button button-subtle" type="submit">Concluído</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="entry-edit-dialog" class="webhook-dialog entry-edit-dialog">
+      <form id="entry-edit-form">
+        <div class="section-heading">
+          <div>
+            <p id="entry-edit-eyebrow" class="eyebrow">FICHA // EDITAR</p>
+            <h2 id="entry-edit-title">Editar</h2>
+          </div>
+          <button id="entry-edit-close" class="icon-button" type="button" aria-label="Fechar">×</button>
+        </div>
+        <div id="entry-edit-fields" class="entry-edit-fields"></div>
+        <div class="dialog-actions">
+          <button id="entry-edit-cancel" class="button button-subtle" type="button">Cancelar</button>
+          <button class="button button-primary" type="submit">Salvar alterações</button>
         </div>
       </form>
     </dialog>

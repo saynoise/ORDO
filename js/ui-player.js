@@ -11,7 +11,8 @@ import {
 } from "./rules.js";
 import {
   DAMAGE_DIE_SIDES,
-  rollAttackTest,
+  parseDamageFormula,
+  rollAttackDamage,
   rollDice,
   rollTest,
   rollSkillTest,
@@ -107,6 +108,9 @@ const ritualsList = document.querySelector("#rituals-list");
 const importFile = document.querySelector("#import-file");
 const agentEditDialog = document.querySelector("#agent-edit-dialog");
 const agentEditForm = document.querySelector("#agent-edit-form");
+const entryEditDialog = document.querySelector("#entry-edit-dialog");
+const entryEditForm = document.querySelector("#entry-edit-form");
+const entryEditFields = document.querySelector("#entry-edit-fields");
 const webhookDialog = document.querySelector("#webhook-dialog");
 const webhookForm = document.querySelector("#webhook-form");
 const webhookInput = document.querySelector("#webhook-url");
@@ -121,6 +125,7 @@ let masterSync = null;
 let queuedToast = null;
 let attributesEditing = false;
 let vitalBonusesEditing = false;
+let editingEntry = null;
 const collapsedRituals = new Set();
 const toastTimers = new WeakMap();
 
@@ -326,24 +331,120 @@ function normalizeSheet(value) {
     if (!name || name.length > 100) {
       throw new TypeError("Attack name must contain between 1 and 100 characters.");
     }
-    if (!ATTRIBUTES.some(({ id }) => id === attack.attribute)) {
-      throw new RangeError(`Unknown attack attribute: ${attack.attribute}`);
+    const legacyAttribute = attack.attribute ?? "FOR";
+    if (!ATTRIBUTES.some(({ id }) => id === legacyAttribute)) {
+      throw new RangeError(`Unknown attack attribute: ${legacyAttribute}`);
     }
-    const diceCount = readNonNegativeNumber(attack.diceCount, "Attack damage dice");
-    if (!Number.isInteger(diceCount) || diceCount < 1 || diceCount > 20) {
-      throw new RangeError("Attack damage dice must be an integer between 1 and 20.");
+    const legacySkill = legacyAttribute === "AGI"
+      ? "pontaria"
+      : legacyAttribute === "FOR"
+        ? "luta"
+        : SKILLS.find((skill) => skill.atributoBase === legacyAttribute)?.id ?? "luta";
+    const skillId = attack.skillId ?? legacySkill;
+    if (typeof skillId !== "string" || !SKILLS.some((skill) => skill.id === skillId)) {
+      throw new RangeError(`Unknown attack skill: ${skillId}`);
     }
-    if (!DAMAGE_DIE_SIDES.includes(attack.dieSides)) {
-      throw new RangeError("Attack damage die has an unsupported number of sides.");
+    const skill = SKILLS.find((entry) => entry.id === skillId);
+    let damageFormula = attack.damageFormula;
+    if (damageFormula === undefined) {
+      const legacyDiceCount = readNonNegativeNumber(
+        attack.diceCount,
+        "Attack damage dice",
+        1,
+      );
+      const legacyDieSides = attack.dieSides ?? 6;
+      if (!Number.isInteger(legacyDiceCount) || legacyDiceCount < 1 || legacyDiceCount > 20) {
+        throw new RangeError("Attack damage dice must be an integer between 1 and 20.");
+      }
+      if (!DAMAGE_DIE_SIDES.includes(legacyDieSides)) {
+        throw new RangeError("Attack damage die has an unsupported number of sides.");
+      }
+      damageFormula = `${legacyDiceCount}d${legacyDieSides}`;
     }
+    if (typeof damageFormula !== "string" || !damageFormula.trim()) {
+      throw new TypeError("Attack damage formula must be a non-empty string.");
+    }
+    damageFormula = damageFormula.trim();
+    const parsedDamageFormula = parseDamageFormula(damageFormula);
+    const criticalThreshold = readNonNegativeNumber(
+      attack.criticalThreshold,
+      "Attack critical threshold",
+      20,
+    );
+    if (!Number.isInteger(criticalThreshold) || criticalThreshold < 1 || criticalThreshold > 20) {
+      throw new RangeError("Attack critical threshold must be between 1 and 20.");
+    }
+    const criticalMultiplier = readNonNegativeNumber(
+      attack.criticalMultiplier,
+      "Attack critical multiplier",
+      2,
+    );
+    if (!Number.isSafeInteger(criticalMultiplier) || criticalMultiplier < 2) {
+      throw new RangeError("Attack critical multiplier must be an integer of 2 or greater.");
+    }
+    if (parsedDamageFormula.diceCount * criticalMultiplier > 200) {
+      throw new RangeError("Critical damage cannot exceed 200 dice.");
+    }
+    const damageAttribute = attack.damageAttribute ?? "none";
+    if (damageAttribute !== "none" && !ATTRIBUTES.some(({ id }) => id === damageAttribute)) {
+      throw new RangeError(`Unknown damage attribute: ${damageAttribute}`);
+    }
+    const damageType = attack.damageType ?? "";
+    const range = attack.range ?? "-";
+    if (typeof damageType !== "string" || typeof range !== "string") {
+      throw new TypeError("Attack damage type and range must be strings.");
+    }
+    const normalizedDamageType = damageType.trim();
+    const normalizedRange = range.trim() || "-";
+    if (normalizedDamageType.length > 60 || normalizedRange.length > 60) {
+      throw new RangeError("Attack damage type and range cannot exceed 60 characters.");
+    }
+    const extraDamage = normalizeEntries(
+      attack.extraDamage,
+      "Attack extra damage",
+      (extra) => {
+        const formula = typeof extra.formula === "string" ? extra.formula.trim() : "";
+        parseDamageFormula(formula);
+        const extraType = extra.damageType ?? "";
+        if (typeof extraType !== "string") {
+          throw new TypeError("Extra damage type must be a string.");
+        }
+        const normalizedExtraType = extraType.trim();
+        if (normalizedExtraType.length > 60) {
+          throw new RangeError("Extra damage type cannot exceed 60 characters.");
+        }
+        return {
+          ...extra,
+          id: typeof extra.id === "string" && extra.id
+            ? extra.id
+            : createEntryId("extra-damage"),
+          formula,
+          damageType: normalizedExtraType,
+        };
+      },
+    );
+    if (extraDamage.length > 10) {
+      throw new RangeError("An attack can have at most 10 extra damage entries.");
+    }
+    const attackBonus = readFiniteNumber(
+      attack.attackBonus ?? attack.bonus,
+      "Attack bonus",
+    );
     return {
       ...attack,
       id: typeof attack.id === "string" && attack.id ? attack.id : createEntryId("attack"),
       name,
-      attribute: attack.attribute,
-      diceCount,
-      dieSides: attack.dieSides,
-      bonus: readFiniteNumber(attack.bonus, "Attack bonus"),
+      damageFormula: parsedDamageFormula.formula,
+      criticalThreshold,
+      criticalMultiplier,
+      attackBonus,
+      bonus: attackBonus,
+      damageType: normalizedDamageType,
+      range: normalizedRange,
+      skillId,
+      attribute: skill.atributoBase,
+      damageAttribute,
+      extraDamage,
     };
   });
 
@@ -439,14 +540,128 @@ function normalizeSheet(value) {
   };
 }
 
-function appendToast({ message, type }) {
+function appendToast({ message, type, persistent = false }) {
   const toast = document.createElement("div");
   toast.className = `toast${type === "error" ? " toast-error" : type === "info" ? " toast-info" : ""}`;
   toast.setAttribute("role", type === "error" ? "alert" : "status");
-  toast.textContent = message;
+  toast.classList.toggle("toast-persistent", persistent);
+
+  const content = document.createElement("span");
+  content.className = "toast-content";
+  if (persistent) {
+    const lines = message.split("\n");
+    const isAttackRoll = lines.some((line) => line.startsWith("Resultado do ataque:"));
+    const header = createElement("span", "toast-roll-header", "ROLAGEM // RESULTADO");
+    content.append(header);
+
+    let titleText = lines[0];
+    const inlineResult = titleText.match(/^(.*?)[:：].*=\s*(-?\d+)\b/);
+    if (inlineResult) {
+      titleText = inlineResult[1].trim();
+      const total = inlineResult[2];
+      const resultRow = createElement("div", "toast-roll-result");
+      const label = createElement("span", "toast-roll-result-label", "Resultado");
+      const value = createElement("strong", "toast-roll-result-value", total);
+      value.title = lines[0];
+      value.setAttribute("aria-label", `${lines[0]}. Resultado final: ${total}`);
+      resultRow.append(label, value);
+      content.append(createElement("strong", "toast-roll-title", titleText));
+      content.append(resultRow);
+    } else {
+      content.append(createElement("strong", "toast-roll-title", titleText));
+    }
+
+    for (let index = 1; index < lines.length; index += 1) {
+      const line = lines[index];
+      const damageTotalMatch = line.match(/^Dano total:\s*(-?\d+)\s*$/);
+      if (damageTotalMatch) {
+        const row = createElement("div", "toast-roll-result");
+        row.append(createElement("span", "toast-roll-result-label", "Dano total"));
+        const value = createElement(
+          "strong",
+          "toast-roll-result-value",
+          damageTotalMatch[1],
+        );
+        const details = lines[index + 1]?.startsWith("Detalhes do dano: ")
+          ? lines[index + 1].slice("Detalhes do dano: ".length)
+          : "";
+        value.title = details || line;
+        value.setAttribute(
+          "aria-label",
+          `Dano total: ${damageTotalMatch[1]}${details ? `. ${details}` : ""}`,
+        );
+        row.append(value);
+        content.append(row);
+        if (details) {
+          index += 1;
+        }
+        continue;
+      }
+
+      const genericMatch = line.match(/^(.*?)=\s*(-?\d+)\s*$/);
+      if (genericMatch) {
+        const total = genericMatch[2];
+        let label = genericMatch[1].replace(/:\s*$/, "").trim();
+        if (/^Dano/i.test(label)) {
+          label = "Dano";
+        } else if (/^Resultado/i.test(label)) {
+          label = isAttackRoll ? "Ataque" : "Resultado";
+        } else if (/^Total/i.test(line)) {
+          label = "Total";
+        } else {
+          label = label || "Resultado";
+        }
+        const row = createElement("div", "toast-roll-result");
+        row.append(createElement("span", "toast-roll-result-label", label));
+        const value = createElement("strong", "toast-roll-result-value", total);
+        value.title = line;
+        value.setAttribute("aria-label", `${line}. Resultado final: ${total}`);
+        row.append(value);
+        content.append(row);
+      } else if (/^Dados:\s*.*?\bTotal:\s*(-?\d+)\b/.test(line)) {
+        const total = line.match(/Total:\s*(-?\d+)/)?.[1];
+        const row = createElement("div", "toast-roll-result");
+        row.append(createElement("span", "toast-roll-result-label", "Total"));
+        const value = createElement("strong", "toast-roll-result-value", total);
+        value.title = line;
+        value.setAttribute("aria-label", `${line}. Resultado final: ${total}`);
+        row.append(value);
+        content.append(row);
+      } else {
+        content.append(createElement("span", "toast-roll-detail", line));
+      }
+    }
+  } else {
+    content.textContent = message;
+  }
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "toast-close";
+  close.textContent = "×";
+  close.setAttribute("aria-label", "Fechar notificação");
+  close.addEventListener("click", () => dismissToast(toast));
+  toast.append(content, close);
+
   toastRegion.append(toast);
-  const dismissTimer = window.setTimeout(() => dismissToast(toast), TOAST_DURATION_MS);
+  const dismissTimer = persistent
+    ? null
+    : window.setTimeout(() => dismissToast(toast), TOAST_DURATION_MS);
   toastTimers.set(toast, { dismissTimer, fadeTimer: null });
+}
+
+function showRollToast(message, type = "info") {
+  for (const toast of [...toastRegion.querySelectorAll(".toast-persistent")]) {
+    const timers = toastTimers.get(toast);
+    if (timers?.dismissTimer) {
+      window.clearTimeout(timers.dismissTimer);
+    }
+    if (timers?.fadeTimer) {
+      window.clearTimeout(timers.fadeTimer);
+    }
+    toastTimers.delete(toast);
+    toast.remove();
+  }
+  appendToast({ message, type, persistent: true });
 }
 
 function flushQueuedToast() {
@@ -483,7 +698,13 @@ function showToast(message, type = "success") {
     return;
   }
 
-  const oldestToast = toastRegion.firstElementChild;
+  const oldestToast = [...toastRegion.children].find(
+    (toast) => !toast.classList.contains("toast-persistent"),
+  );
+  if (!oldestToast) {
+    appendToast(nextToast);
+    return;
+  }
   if (oldestToast.classList.contains("toast-exit")) {
     if (queuedToast) {
       queuedToast = nextToast;
@@ -718,21 +939,252 @@ function buildSkillControls() {
 }
 
 function buildAttackControls() {
-  const attributeSelect = document.querySelector("#attack-attribute");
-  for (const { id, nome } of ATTRIBUTES) {
-    const option = createElement("option", "", `${nome} (${id})`);
-    option.value = id;
-    attributeSelect.append(option);
-  }
-  attributeSelect.value = "FOR";
+  buildAttackFields(document.querySelector("#attack-form-fields"));
+}
 
-  const dieSelect = document.querySelector("#attack-die-sides");
-  for (const sides of DAMAGE_DIE_SIDES) {
-    const option = createElement("option", "", `d${sides}`);
-    option.value = String(sides);
-    dieSelect.append(option);
+function createAttackField(labelText, control, className = "") {
+  const field = createElement("label", `field ${className}`.trim());
+  field.append(createElement("span", "", labelText), control);
+  return field;
+}
+
+function appendExtraDamageRow(list, extra = {}) {
+  const row = createElement("div", "attack-extra-row");
+  if (extra.id) {
+    row.dataset.extraId = extra.id;
   }
-  dieSelect.value = "6";
+  const formula = document.createElement("input");
+  formula.type = "text";
+  formula.maxLength = 20;
+  formula.required = true;
+  formula.placeholder = "1d6";
+  formula.value = extra.formula ?? "1d6";
+  formula.dataset.extraDamageFormula = "";
+  formula.setAttribute("aria-label", "Fórmula de dano extra");
+  const damageType = document.createElement("input");
+  damageType.type = "text";
+  damageType.maxLength = 60;
+  damageType.placeholder = "Tipo de dano";
+  damageType.value = extra.damageType ?? "";
+  damageType.dataset.extraDamageType = "";
+  damageType.setAttribute("aria-label", "Tipo do dano extra");
+  const remove = createElement("button", "icon-button attack-extra-remove", "×");
+  remove.type = "button";
+  remove.dataset.removeExtraDamage = "";
+  remove.setAttribute("aria-label", "Remover dano extra");
+  row.append(formula, damageType, remove);
+  list.append(row);
+}
+
+function buildAttackFields(container, attack = {}) {
+  container.replaceChildren();
+  const values = {
+    name: attack.name ?? "",
+    damageFormula: attack.damageFormula ?? "1d6",
+    criticalThreshold: attack.criticalThreshold ?? 20,
+    criticalMultiplier: attack.criticalMultiplier ?? 2,
+    attackBonus: attack.attackBonus ?? attack.bonus ?? 0,
+    damageType: attack.damageType ?? "",
+    range: attack.range ?? "-",
+    skillId: attack.skillId ?? "luta",
+    damageAttribute: attack.damageAttribute ?? "FOR",
+  };
+  const name = document.createElement("input");
+  name.type = "text";
+  name.maxLength = 100;
+  name.required = true;
+  name.placeholder = "Ex.: Novo Ataque";
+  name.value = values.name;
+  name.dataset.attackField = "name";
+
+  const damageFormula = document.createElement("input");
+  damageFormula.type = "text";
+  damageFormula.maxLength = 20;
+  damageFormula.required = true;
+  damageFormula.placeholder = "1d4";
+  damageFormula.value = values.damageFormula;
+  damageFormula.dataset.attackField = "damageFormula";
+
+  const criticalThreshold = document.createElement("input");
+  criticalThreshold.type = "number";
+  criticalThreshold.min = "1";
+  criticalThreshold.max = "20";
+  criticalThreshold.step = "1";
+  criticalThreshold.required = true;
+  criticalThreshold.value = String(values.criticalThreshold);
+  criticalThreshold.dataset.attackField = "criticalThreshold";
+
+  const criticalMultiplier = document.createElement("input");
+  criticalMultiplier.type = "number";
+  criticalMultiplier.min = "2";
+  criticalMultiplier.step = "1";
+  criticalMultiplier.required = true;
+  criticalMultiplier.value = String(values.criticalMultiplier);
+  criticalMultiplier.dataset.attackField = "criticalMultiplier";
+
+  const attackBonus = document.createElement("input");
+  attackBonus.type = "number";
+  attackBonus.step = "1";
+  attackBonus.value = String(values.attackBonus);
+  attackBonus.dataset.attackField = "attackBonus";
+
+  const damageType = document.createElement("input");
+  damageType.type = "text";
+  damageType.maxLength = 60;
+  damageType.placeholder = "Ex.: Balístico";
+  damageType.value = values.damageType;
+  damageType.dataset.attackField = "damageType";
+
+  const range = document.createElement("input");
+  range.type = "text";
+  range.maxLength = 60;
+  range.placeholder = "Curto, Médio, Longo...";
+  range.value = values.range;
+  range.dataset.attackField = "range";
+
+  const skill = document.createElement("select");
+  skill.required = true;
+  skill.dataset.attackField = "skillId";
+  for (const entry of SKILLS) {
+    const option = createElement("option", "", `${entry.nome} (${entry.atributoBase})`);
+    option.value = entry.id;
+    option.selected = entry.id === values.skillId;
+    skill.append(option);
+  }
+
+  const damageAttribute = document.createElement("select");
+  damageAttribute.dataset.attackField = "damageAttribute";
+  damageAttribute.append(createElement("option", "", "Nenhum"));
+  damageAttribute.lastElementChild.value = "none";
+  for (const attribute of ATTRIBUTES) {
+    const option = createElement("option", "", `${attribute.nome} (${attribute.id})`);
+    option.value = attribute.id;
+    option.selected = attribute.id === values.damageAttribute;
+    damageAttribute.append(option);
+  }
+  damageAttribute.value = values.damageAttribute;
+
+  container.append(
+    createAttackField("Nome *", name, "attack-field-name"),
+    createAttackField("Dano *", damageFormula, "attack-field-damage"),
+    createAttackField("Crítico *", criticalThreshold, "attack-field-critical"),
+    createAttackField("Multiplicador *", criticalMultiplier, "attack-field-multiplier"),
+    createAttackField("Ataque bônus", attackBonus, "attack-field-bonus"),
+    createAttackField("Tipo de dano", damageType, "attack-field-type"),
+    createAttackField("Alcance", range, "attack-field-range"),
+    createAttackField("Perícia", skill, "attack-field-skill"),
+    createAttackField("Atributo dano", damageAttribute, "attack-field-attribute"),
+  );
+
+  const extraSection = createElement("section", "attack-extra-section");
+  const extraHeading = createElement("div", "attack-extra-heading");
+  extraHeading.append(createElement("span", "", "Dano extra"));
+  const addExtra = createElement("button", "button button-subtle attack-extra-add", "Adicionar +");
+  addExtra.type = "button";
+  addExtra.dataset.addExtraDamage = "";
+  extraHeading.append(addExtra);
+  const extraList = createElement("div", "attack-extra-list");
+  extraList.dataset.extraDamageList = "";
+  extraSection.append(extraHeading, extraList);
+  container.append(extraSection);
+  for (const extra of attack.extraDamage ?? []) {
+    appendExtraDamageRow(extraList, extra);
+  }
+}
+
+function readAttackFields(container) {
+  const value = (field) => container.querySelector(`[data-attack-field="${field}"]`).value;
+  const name = value("name").trim();
+  const damageFormula = value("damageFormula").trim();
+  const criticalThreshold = Number(value("criticalThreshold"));
+  const criticalMultiplier = Number(value("criticalMultiplier"));
+  const attackBonusInput = value("attackBonus");
+  const attackBonus = attackBonusInput === "" ? 0 : Number(attackBonusInput);
+  const damageType = value("damageType").trim();
+  const range = value("range").trim() || "-";
+  const skillId = value("skillId");
+  const damageAttribute = value("damageAttribute");
+
+  if (!name || name.length > 100) {
+    throw new TypeError("Informe um nome de ataque com até 100 caracteres.");
+  }
+  const parsedDamageFormula = parseDamageFormula(damageFormula);
+  if (!Number.isInteger(criticalThreshold) || criticalThreshold < 1 || criticalThreshold > 20) {
+    throw new RangeError("A margem crítica deve estar entre 1 e 20.");
+  }
+  if (!Number.isSafeInteger(criticalMultiplier) || criticalMultiplier < 2) {
+    throw new RangeError("O multiplicador crítico deve ser um inteiro igual ou maior que 2.");
+  }
+  if (parsedDamageFormula.diceCount * criticalMultiplier > 200) {
+    throw new RangeError("O dano crítico não pode ultrapassar 200 dados.");
+  }
+  if (!Number.isFinite(attackBonus)) {
+    throw new TypeError("O bônus de ataque deve ser um número válido.");
+  }
+  if (damageType.length > 60 || range.length > 60) {
+    throw new RangeError("Tipo de dano e alcance devem ter até 60 caracteres.");
+  }
+  if (!SKILLS.some((entry) => entry.id === skillId)) {
+    throw new RangeError("Selecione uma perícia válida.");
+  }
+  if (damageAttribute !== "none" && !ATTRIBUTES.some(({ id }) => id === damageAttribute)) {
+    throw new RangeError("Selecione um atributo de dano válido.");
+  }
+
+  const extraDamage = [...container.querySelectorAll("[data-extra-damage-list] .attack-extra-row")]
+    .map((row) => {
+      const formula = row.querySelector("[data-extra-damage-formula]").value.trim();
+      const extraType = row.querySelector("[data-extra-damage-type]").value.trim();
+      parseDamageFormula(formula);
+      if (extraType.length > 60) {
+        throw new RangeError("Tipo de dano extra deve ter até 60 caracteres.");
+      }
+      return {
+        id: row.dataset.extraId || createEntryId("extra-damage"),
+        formula,
+        damageType: extraType,
+      };
+    });
+  if (extraDamage.length > 10) {
+    throw new RangeError("Adicione no máximo 10 tipos de dano extra.");
+  }
+
+  const skill = SKILLS.find((entry) => entry.id === skillId);
+  return {
+    name,
+    damageFormula: parsedDamageFormula.formula,
+    criticalThreshold,
+    criticalMultiplier,
+    attackBonus,
+    bonus: attackBonus,
+    damageType,
+    range,
+    skillId,
+    attribute: skill.atributoBase,
+    damageAttribute,
+    extraDamage,
+  };
+}
+
+function bindAttackFieldsEvents(container) {
+  container.addEventListener("click", (event) => {
+    const addButton = event.target.closest("[data-add-extra-damage]");
+    if (addButton) {
+      const list = container.querySelector("[data-extra-damage-list]");
+      if (list.children.length >= 10) {
+        showToast("Adicione no máximo 10 tipos de dano extra.", "error");
+        return;
+      }
+      appendExtraDamageRow(list);
+      list.lastElementChild.querySelector("input").focus();
+      return;
+    }
+
+    const removeButton = event.target.closest("[data-remove-extra-damage]");
+    if (removeButton) {
+      removeButton.closest(".attack-extra-row").remove();
+    }
+  });
 }
 
 function buildRitualControls() {
@@ -857,6 +1309,11 @@ function renderInventory(entries) {
     );
 
     const actions = createElement("div", "entry-item-actions");
+    const edit = createElement("button", "button button-subtle entry-edit-button", "Editar");
+    edit.type = "button";
+    edit.dataset.editItem = item.id;
+    edit.setAttribute("aria-label", `Editar item ${item.name}`);
+    actions.append(edit);
     const remove = createElement("button", "icon-button", "×");
     remove.type = "button";
     remove.dataset.removeItem = item.id;
@@ -916,10 +1373,16 @@ function renderRituals(rituals) {
     }
     content.append(rolls);
 
+    const actions = createElement("div", "ritual-actions");
+    const edit = createElement("button", "button button-subtle entry-edit-button", "Editar");
+    edit.type = "button";
+    edit.dataset.editRitual = ritual.id;
+    edit.setAttribute("aria-label", `Editar ritual ${ritual.name}`);
     const remove = createElement("button", "button button-subtle ritual-remove", "Remover ritual");
     remove.type = "button";
     remove.dataset.removeRitual = ritual.id;
-    content.append(remove);
+    actions.append(edit, remove);
+    content.append(actions);
     item.append(summary, content);
     ritualsList.append(item);
   }
@@ -936,11 +1399,17 @@ function renderAbilities(abilities) {
     const item = createElement("article", "ability-item");
     const heading = createElement("div", "ability-heading");
     heading.append(createElement("h3", "", ability.title));
+    const actions = createElement("div", "ability-heading-actions");
+    const edit = createElement("button", "button button-subtle entry-edit-button", "Editar");
+    edit.type = "button";
+    edit.dataset.editAbility = ability.id;
+    edit.setAttribute("aria-label", `Editar habilidade ${ability.title}`);
     const remove = createElement("button", "icon-button", "×");
     remove.type = "button";
     remove.dataset.removeAbility = ability.id;
     remove.setAttribute("aria-label", `Remover habilidade ${ability.title}`);
-    heading.append(remove);
+    actions.append(edit, remove);
+    heading.append(actions);
     item.append(heading, createElement("p", "ability-description", ability.description));
     abilitiesList.append(item);
   }
@@ -963,6 +1432,11 @@ function renderAttacks(attacks) {
       createElement("span", "attack-index", String(index + 1).padStart(2, "0")),
       createElement("span", "attack-category", "/ ATAQUE"),
     );
+    const actions = createElement("div", "attack-item-actions");
+    const edit = createElement("button", "button button-subtle entry-edit-button", "Editar");
+    edit.type = "button";
+    edit.dataset.editAttack = attack.id;
+    edit.setAttribute("aria-label", `Editar ataque ${attack.name}`);
     const remove = createElement("button", "icon-button attack-remove");
     remove.type = "button";
     remove.dataset.removeAttack = attack.id;
@@ -971,16 +1445,18 @@ function renderAttacks(attacks) {
     removeIcon.src = "assets/figma/delete.svg";
     removeIcon.alt = "";
     remove.append(removeIcon);
-    heading.append(kind, remove);
+    actions.append(edit, remove);
+    heading.append(kind, actions);
 
     const title = createElement("h3", "attack-title", attack.name);
-    const attributeName = ATTRIBUTES.find(({ id }) => id === attack.attribute)?.nome;
-    const bonus = `${attack.bonus >= 0 ? "+" : ""}${attack.bonus}`;
+    const skill = SKILLS.find(({ id }) => id === attack.skillId);
+    const attackBonus = attack.attackBonus ?? attack.bonus ?? 0;
     const stats = createElement("div", "attack-stats");
     for (const [label, value] of [
-      ["ATRIBUTO", attack.attribute],
-      ["DANO", `${attack.diceCount}d${attack.dieSides}`],
-      ["TESTE", bonus],
+      ["DANO", attack.damageFormula],
+      ["CRÍTICO", `${attack.criticalThreshold}+ / x${attack.criticalMultiplier}`],
+      ["TIPO", attack.damageType || "—"],
+      ["ALCANCE", attack.range || "—"],
     ]) {
       const stat = createElement("div", "attack-stat");
       stat.append(
@@ -991,13 +1467,18 @@ function renderAttacks(attacks) {
     }
 
     const footer = createElement("div", "attack-footer");
-    footer.append(createElement("span", "attack-test-label", attributeName ?? attack.attribute));
+    const bonus = `${attackBonus >= 0 ? "+" : ""}${attackBonus}`;
+    footer.append(createElement(
+      "span",
+      "attack-test-label",
+      `${skill?.nome ?? "Luta"} (${skill?.atributoBase ?? "FOR"}) · bônus ${bonus}`,
+    ));
     const roll = createElement("button", "button attack-roll");
     roll.type = "button";
     roll.dataset.rollAttack = attack.id;
     roll.setAttribute(
       "aria-label",
-      `Rolar ataque ${attack.name} usando ${attributeName}`,
+      `Rolar ataque ${attack.name} usando ${skill?.nome ?? "Luta"}`,
     );
     const rollIcon = document.createElement("img");
     rollIcon.src = "assets/figma/roll.svg";
@@ -1188,7 +1669,7 @@ async function handleRoll(skillId) {
 
   try {
     const result = rollSkillTest(getState(), skillId);
-    showToast(formatRoll(skill, result), result.natural20 ? "success" : "info");
+    showRollToast(formatRoll(skill, result), result.natural20 ? "success" : "info");
     sendRollToMaster(skill.nome, result);
     if (discordWebhookUrl) {
       try {
@@ -1223,7 +1704,7 @@ async function handleAttributeRoll(attributeId) {
     const result = rollTest(sheet.attributes[attributeId]);
     const dice = result.rolls.map((roll) => `d20 ${roll}`).join(" · ");
     const natural = result.natural20 ? " · 20 natural" : "";
-    showToast(
+    showRollToast(
       `${attribute.sigla}: [${dice}] → ${result.selectedDie} +0 = ${result.total}${natural}`,
       result.natural20 ? "success" : "info",
     );
@@ -1259,25 +1740,61 @@ async function handleAttackRoll(attackId) {
 
   try {
     const sheet = getState();
-    const result = rollAttackTest(
-      sheet.attributes[attack.attribute],
-      attack.bonus,
-      attack.diceCount,
-      attack.dieSides,
-    );
-    const d20Rolls = result.rolls.join(", ");
-    const damageRolls = result.damage.rolls.join(" + ");
-    const natural = result.natural20 ? " · 20 natural" : "";
-    showToast(
-      `${attack.name}\nResultado do ataque: [${d20Rolls}] → ${result.selectedDie} ${attack.bonus >= 0 ? "+" : ""}${attack.bonus} = ${result.total}${natural}\nDano: ${attack.diceCount}d${attack.dieSides} [${damageRolls}] = ${result.damage.total}`,
-      result.natural20 ? "success" : "info",
+    const skill = SKILLS.find((entry) => entry.id === attack.skillId);
+    if (!skill) {
+      throw new RangeError(`Perícia desconhecida: ${attack.skillId}`);
+    }
+    const skillState = sheet.skills[skill.id] ?? {
+      training: "untrained",
+      otherBonus: 0,
+    };
+    if (skill.exigeTreino && skillState.training === "untrained") {
+      showToast(`${skill.nome} exige treinamento para realizar este ataque.`, "error");
+      return;
+    }
+    const attackBonus = attack.attackBonus ?? attack.bonus ?? 0;
+    const testBonus = calculateSkillBonus(sheet, skill.id) + attackBonus;
+    const result = rollTest(sheet.attributes[skill.atributoBase], testBonus);
+    const highestNatural = Math.max(...result.rolls);
+    const critical = highestNatural >= attack.criticalThreshold;
+    const damageAttributeBonus = attack.damageAttribute === "none"
+      ? 0
+      : sheet.attributes[attack.damageAttribute];
+    const damage = rollAttackDamage({
+      baseFormula: attack.damageFormula,
+      critical,
+      criticalMultiplier: attack.criticalMultiplier,
+      attributeBonus: damageAttributeBonus,
+      extraDamage: attack.extraDamage,
+    });
+    const testBreakdown =
+      `[${result.rolls.join(", ")}] → ${result.selectedDie} ${testBonus >= 0 ? "+" : ""}${testBonus} = ${result.total}`;
+    const baseBreakdown =
+      `${damage.base.formula}${damage.base.dieSides ? ` [${damage.base.rolls.join(" + ")}]` : ""}${critical && damage.base.diceCount > 0 ? ` (${attack.criticalMultiplier}x crítico)` : ""} = ${damage.base.total}`;
+    const damageDetails = [
+      `Base ${baseBreakdown}`,
+      ...(attack.damageAttribute !== "none"
+        ? [`Atributo ${attack.damageAttribute} +${damageAttributeBonus}`]
+        : []),
+      ...damage.extras.map((extra) =>
+        `Extra ${extra.damageType || "sem tipo"} ${extra.formula}${extra.rolls.length > 0 ? ` [${extra.rolls.join(" + ")}]` : ""} = ${extra.total}`,
+      ),
+    ].join(" · ");
+    showRollToast(
+      `${attack.name}\nResultado do ataque: ${testBreakdown}\n${critical ? `CRÍTICO! d20 natural ${highestNatural} (margem ${attack.criticalThreshold})` : "Sem crítico"}\nDano total: ${damage.total}\nDetalhes do dano: ${damageDetails}`,
+      critical ? "success" : "info",
     );
     sendRollToMaster(attack.name, result, {
+      critical,
+      criticalThreshold: attack.criticalThreshold,
+      criticalMultiplier: attack.criticalMultiplier,
       damage: {
-        diceCount: attack.diceCount,
-        dieSides: attack.dieSides,
-        rolls: result.damage.rolls,
-        total: result.damage.total,
+        base: damage.base,
+        attribute: attack.damageAttribute,
+        attributeBonus: damage.attributeBonus,
+        extras: damage.extras,
+        damageType: attack.damageType,
+        total: damage.total,
       },
     });
 
@@ -1286,8 +1803,15 @@ async function handleAttackRoll(attackId) {
         await sendRollToDiscord({
           webhookUrl: discordWebhookUrl,
           agentName: sheet.agentName || "Agente",
-          testName: `${attack.name} — dano ${attack.diceCount}d${attack.dieSides} = ${result.damage.total}`,
+          testName: attack.name,
           result,
+          details: {
+            critical,
+            criticalThreshold: attack.criticalThreshold,
+            criticalMultiplier: attack.criticalMultiplier,
+            damageTotal: damage.total,
+            damageType: attack.damageType,
+          },
         });
         showToast("Rolagem de ataque enviada ao Discord.", "success");
       } catch (error) {
@@ -1648,48 +2172,233 @@ function bindSkills() {
   });
 }
 
-function bindAttacks() {
-  document.querySelector("#attack-form").addEventListener("submit", (event) => {
+function createEntryEditField(labelText, control) {
+  const field = createElement("label", "field");
+  field.append(createElement("span", "", labelText), control);
+  return field;
+}
+
+function setEntryEditControl(control, value) {
+  if (control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement) {
+    control.value = String(value ?? "");
+  } else if (control instanceof HTMLSelectElement) {
+    control.value = String(value ?? "");
+  }
+  return control;
+}
+
+function openEntryEditor(type, id) {
+  const sheet = getState();
+  const collection = type === "attack"
+    ? sheet.attacks
+    : type === "ritual"
+      ? sheet.rituals
+      : type === "ability"
+        ? sheet.abilities
+        : sheet.inventory;
+  const entry = collection.find((item) => item.id === id);
+  if (!entry) {
+    showToast("Item não encontrado na ficha.", "error");
+    return;
+  }
+
+  editingEntry = { type, id };
+  entryEditFields.replaceChildren();
+  const labels = {
+    attack: ["ATAQUE // EDITAR", "Editar ataque"],
+    ritual: ["RITUAL // EDITAR", "Editar ritual"],
+    ability: ["HABILIDADE // EDITAR", "Editar habilidade"],
+    item: ["INVENTÁRIO // EDITAR", "Editar equipamento"],
+  };
+  document.querySelector("#entry-edit-eyebrow").textContent = labels[type][0];
+  document.querySelector("#entry-edit-title").textContent = labels[type][1];
+
+  if (type === "attack") {
+    buildAttackFields(entryEditFields, entry);
+  } else if (type === "ritual") {
+    const name = setEntryEditControl(document.createElement("input"), entry.name);
+    name.type = "text";
+    name.maxLength = 100;
+    name.required = true;
+    const circle = document.createElement("select");
+    for (let value = 1; value <= 4; value += 1) {
+      const option = createElement("option", "", `${value}º`);
+      option.value = String(value);
+      circle.append(option);
+    }
+    setEntryEditControl(circle, entry.circle);
+    entryEditFields.append(
+      createEntryEditField("Nome do ritual", name),
+      createEntryEditField("Círculo", circle),
+    );
+    for (const variant of RITUAL_VARIANTS) {
+      const roll = entry.rolls[variant.id];
+      const group = createElement("div", "entry-edit-variant");
+      const count = setEntryEditControl(document.createElement("input"), roll.diceCount);
+      count.type = "number";
+      count.min = "0";
+      count.max = "20";
+      count.step = "1";
+      count.dataset.editRitualVariant = variant.id;
+      count.dataset.editRitualField = "count";
+      const sides = document.createElement("select");
+      for (const dieSides of DAMAGE_DIE_SIDES) {
+        const option = createElement("option", "", `d${dieSides}`);
+        option.value = String(dieSides);
+        sides.append(option);
+      }
+      setEntryEditControl(sides, roll.dieSides);
+      sides.dataset.editRitualVariant = variant.id;
+      sides.dataset.editRitualField = "sides";
+      group.append(
+        createElement("span", "entry-edit-variant-label", variant.label),
+        count,
+        createElement("span", "entry-edit-variant-d", "d"),
+        sides,
+      );
+      entryEditFields.append(group);
+    }
+  } else if (type === "ability") {
+    const title = setEntryEditControl(document.createElement("input"), entry.title);
+    title.type = "text";
+    title.maxLength = 100;
+    title.required = true;
+    const description = setEntryEditControl(document.createElement("textarea"), entry.description);
+    description.rows = 5;
+    description.maxLength = 2000;
+    description.required = true;
+    entryEditFields.append(
+      createEntryEditField("Título", title),
+      createEntryEditField("Descrição", description),
+    );
+  } else {
+    const name = setEntryEditControl(document.createElement("input"), entry.name);
+    name.type = "text";
+    name.maxLength = 100;
+    name.required = true;
+    const load = setEntryEditControl(document.createElement("input"), entry.load);
+    load.type = "number";
+    load.min = "0";
+    load.step = "1";
+    load.required = true;
+    entryEditFields.append(
+      createEntryEditField("Equipamento", name),
+      createEntryEditField("Carga", load),
+    );
+  }
+
+  entryEditDialog.showModal();
+  entryEditFields.querySelector("input, textarea, select")?.focus();
+}
+
+function bindEntryEditDialog() {
+  document.querySelector("#entry-edit-close").addEventListener("click", () => entryEditDialog.close());
+  document.querySelector("#entry-edit-cancel").addEventListener("click", () => entryEditDialog.close());
+
+  entryEditForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    const nameInput = document.querySelector("#attack-name");
-    const diceCountInput = document.querySelector("#attack-dice-count");
-    const name = nameInput.value.trim();
-    const diceCount = diceCountInput.valueAsNumber;
-    const dieSides = Number(document.querySelector("#attack-die-sides").value);
-    const bonusInput = document.querySelector("#attack-bonus");
-    const bonus = bonusInput.value === "" ? 0 : bonusInput.valueAsNumber;
-    if (
-      !name ||
-      name.length > 100 ||
-      !Number.isInteger(diceCount) ||
-      diceCount < 1 ||
-      diceCount > 20 ||
-      !DAMAGE_DIE_SIDES.includes(dieSides) ||
-      !Number.isFinite(bonus)
-    ) {
-      showToast("Confira o nome, os dados de dano e o bônus do ataque.", "error");
+    if (!editingEntry) {
+      return;
+    }
+    const { type, id } = editingEntry;
+    if (type === "attack") {
+      let updatedAttack;
+      try {
+        updatedAttack = readAttackFields(entryEditFields);
+      } catch (error) {
+        showToast(describeError(error), "error");
+        return;
+      }
+      const attacks = getState().attacks.map((attack) => attack.id === id
+        ? { ...attack, ...updatedAttack }
+        : attack);
+      commitState({ attacks }, "Ataque atualizado e ficha salva.");
+    } else if (type === "ritual") {
+      const controls = entryEditFields.querySelectorAll("input, select, textarea");
+      const nameControl = entryEditFields.querySelector("input");
+      const circleControl = entryEditFields.querySelector("select");
+      const name = nameControl.value.trim();
+      const circle = Number(circleControl.value);
+      if (!name || name.length > 100 || !Number.isInteger(circle) || circle < 1 || circle > 4) {
+        showToast("Confira o nome e o círculo do ritual.", "error");
+        return;
+      }
+      const rolls = {};
+      for (const variant of RITUAL_VARIANTS) {
+        const countControl = entryEditFields.querySelector(`[data-edit-ritual-variant="${variant.id}"][data-edit-ritual-field="count"]`);
+        const sidesControl = entryEditFields.querySelector(`[data-edit-ritual-variant="${variant.id}"][data-edit-ritual-field="sides"]`);
+        const diceCount = countControl.valueAsNumber;
+        const dieSides = Number(sidesControl.value);
+        if (!Number.isInteger(diceCount) || diceCount < 0 || diceCount > 20 || !DAMAGE_DIE_SIDES.includes(dieSides)) {
+          showToast(`Confira os dados da forma ${variant.label.toLowerCase()}.`, "error");
+          return;
+        }
+        rolls[variant.id] = { diceCount, dieSides };
+      }
+      const rituals = getState().rituals.map((ritual) => ritual.id === id
+        ? { ...ritual, name, circle, rolls }
+        : ritual);
+      commitState({ rituals }, "Ritual atualizado e ficha salva.");
+    } else if (type === "ability") {
+      const controls = entryEditFields.querySelectorAll("input, select, textarea");
+      const [titleControl, descriptionControl] = controls;
+      const title = titleControl.value.trim();
+      const description = descriptionControl.value.trim();
+      if (!title || title.length > 100 || !description || description.length > 2000) {
+        showToast("Confira o título e a descrição da habilidade.", "error");
+        return;
+      }
+      const abilities = getState().abilities.map((ability) => ability.id === id
+        ? { ...ability, title, description }
+        : ability);
+      commitState({ abilities }, "Habilidade atualizada e ficha salva.");
+    } else {
+      const controls = entryEditFields.querySelectorAll("input, select, textarea");
+      const [nameControl, loadControl] = controls;
+      const name = nameControl.value.trim();
+      const load = loadControl.valueAsNumber;
+      if (!name || !Number.isFinite(load) || load < 0) {
+        showToast("Confira o equipamento e a carga.", "error");
+        return;
+      }
+      const inventory = getState().inventory.map((item) => item.id === id
+        ? { ...item, name, load }
+        : item);
+      const carriedLoad = inventory.reduce((total, item) => total + item.load, 0);
+      commitState({ inventory, carriedLoad }, "Equipamento atualizado e ficha salva.");
+    }
+
+    entryEditDialog.close();
+    editingEntry = null;
+  });
+}
+
+function bindAttacks() {
+  const attackForm = document.querySelector("#attack-form");
+  const attackFields = document.querySelector("#attack-form-fields");
+  bindAttackFieldsEvents(attackForm);
+  bindAttackFieldsEvents(entryEditFields);
+  attackForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    let attackFieldsValue;
+    try {
+      attackFieldsValue = readAttackFields(attackFields);
+    } catch (error) {
+      showToast(describeError(error), "error");
       return;
     }
 
     const sheet = getState();
     const attack = {
       id: createEntryId("attack"),
-      name,
-      attribute: document.querySelector("#attack-attribute").value,
-      diceCount,
-      dieSides,
-      bonus,
+      ...attackFieldsValue,
     };
     const saved = commitState(
       { attacks: [...sheet.attacks, attack] },
       "Ataque criado e ficha salva.",
     );
     if (saved) {
-      event.currentTarget.reset();
-      document.querySelector("#attack-dice-count").value = "1";
-      document.querySelector("#attack-bonus").value = "0";
-      document.querySelector("#attack-attribute").value = "FOR";
-      document.querySelector("#attack-die-sides").value = "6";
+      buildAttackFields(attackFields);
     }
   });
 
@@ -1697,6 +2406,12 @@ function bindAttacks() {
     const rollButton = event.target.closest("[data-roll-attack]");
     if (rollButton) {
       void handleAttackRoll(rollButton.dataset.rollAttack);
+      return;
+    }
+
+    const editButton = event.target.closest("[data-edit-attack]");
+    if (editButton) {
+      openEntryEditor("attack", editButton.dataset.editAttack);
       return;
     }
 
@@ -1805,6 +2520,12 @@ function bindRituals() {
       return;
     }
 
+    const editButton = event.target.closest("[data-edit-ritual]");
+    if (editButton) {
+      openEntryEditor("ritual", editButton.dataset.editRitual);
+      return;
+    }
+
     const removeButton = event.target.closest("[data-remove-ritual]");
     if (removeButton) {
       const ritualId = removeButton.dataset.removeRitual;
@@ -1833,7 +2554,7 @@ function handleRitualRoll(ritualId, variantId) {
 
   try {
     const result = rollDice(dice.diceCount, dice.dieSides);
-    showToast(
+    showRollToast(
       `${ritual.name} — ${variant.label}\nDados: ${dice.diceCount}d${dice.dieSides} [${result.rolls.join(" + ")}]\nTotal: ${result.total}`,
       "info",
     );
@@ -1880,6 +2601,12 @@ function bindAbilities() {
   });
 
   abilitiesList.addEventListener("click", (event) => {
+    const editButton = event.target.closest("[data-edit-ability]");
+    if (editButton) {
+      openEntryEditor("ability", editButton.dataset.editAbility);
+      return;
+    }
+
     const removeButton = event.target.closest("[data-remove-ability]");
     if (!removeButton) {
       return;
@@ -1920,6 +2647,12 @@ function bindInventory() {
   });
 
   inventoryList.addEventListener("click", (event) => {
+    const editButton = event.target.closest("[data-edit-item]");
+    if (editButton) {
+      openEntryEditor("item", editButton.dataset.editItem);
+      return;
+    }
+
     const button = event.target.closest("[data-remove-item]");
     if (!button) {
       return;
@@ -2133,6 +2866,7 @@ function initialize() {
   buildStaticControls();
   bindAgentControls();
   bindAgentEditDialog();
+  bindEntryEditDialog();
   bindPhotoControls();
   bindVitals();
   bindSkills();

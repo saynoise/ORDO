@@ -62,40 +62,86 @@ function validateRollResult(result) {
 }
 
 export async function sendRollToDiscord(
-  { webhookUrl, agentName, testName, result },
+  { webhookUrl, agentName, testName, result, details },
   fetchImplementation = globalThis.fetch,
 ) {
   const endpoint = validateDiscordWebhookUrl(webhookUrl);
   const agent = validateText(agentName, "Agent name");
   const test = validateText(testName, "Test name");
   const roll = validateRollResult(result);
+  if (
+    details !== undefined &&
+    (details === null || typeof details !== "object" || Array.isArray(details))
+  ) {
+    throw new TypeError("Roll details must be an object.");
+  }
 
   if (typeof fetchImplementation !== "function") {
     throw new TypeError("A fetch implementation is required.");
+  }
+
+  const fields = [
+    { name: "Dados rolados", value: roll.rolls.join(", "), inline: true },
+    { name: "Dado escolhido", value: String(roll.selectedDie), inline: true },
+    {
+      name: "Bônus",
+      value: `${roll.bonus >= 0 ? "+" : ""}${roll.bonus}`,
+      inline: true,
+    },
+    { name: "Total", value: String(roll.total), inline: true },
+    {
+      name: "20 natural",
+      value: roll.natural20 ? "Sim" : "Não",
+      inline: true,
+    },
+  ];
+  const isCritical = details?.critical === true;
+  if (details) {
+    if (
+      typeof details.critical !== "boolean" ||
+      typeof details.damageTotal !== "number" ||
+      !Number.isFinite(details.damageTotal)
+    ) {
+      throw new TypeError("Attack roll details must include critical and damage total.");
+    }
+    const criticalThreshold = details.criticalThreshold;
+    const criticalMultiplier = details.criticalMultiplier;
+    if (
+      !Number.isInteger(criticalThreshold) ||
+      criticalThreshold < 1 ||
+      criticalThreshold > 20 ||
+      !Number.isSafeInteger(criticalMultiplier) ||
+      criticalMultiplier < 2
+    ) {
+      throw new RangeError("Attack roll critical settings are invalid.");
+    }
+    fields.push(
+      {
+        name: "Crítico",
+        value: isCritical
+          ? `SIM — margem ${criticalThreshold}, dano base x${criticalMultiplier}`
+          : `Não (margem ${criticalThreshold})`,
+        inline: false,
+      },
+      { name: "Dano total", value: String(details.damageTotal), inline: true },
+    );
+    if (typeof details.damageType === "string" && details.damageType.trim()) {
+      fields.push({
+        name: "Tipo de dano",
+        value: details.damageType.trim().slice(0, 100),
+        inline: true,
+      });
+    }
   }
 
   const payload = {
     allowed_mentions: { parse: [] },
     embeds: [
       {
-        title: "Resultado de rolagem",
+        title: isCritical ? "ACERTO CRÍTICO" : "Resultado de rolagem",
         description: `${agent} — ${test}`,
-        color: roll.natural20 ? 0x2ecc71 : 0x5865f2,
-        fields: [
-          { name: "Dados rolados", value: roll.rolls.join(", "), inline: true },
-          { name: "Dado escolhido", value: String(roll.selectedDie), inline: true },
-          {
-            name: "Bônus",
-            value: `${roll.bonus >= 0 ? "+" : ""}${roll.bonus}`,
-            inline: true,
-          },
-          { name: "Total", value: String(roll.total), inline: true },
-          {
-            name: "20 natural",
-            value: roll.natural20 ? "Sim" : "Não",
-            inline: true,
-          },
-        ],
+        color: isCritical ? 0xef5262 : roll.natural20 ? 0x2ecc71 : 0x5865f2,
+        fields,
         timestamp: new Date().toISOString(),
       },
     ],

@@ -54,6 +54,98 @@ function validateDice(diceCount, dieSides) {
   }
 }
 
+export function parseDamageFormula(formula) {
+  if (typeof formula !== "string") {
+    throw new TypeError("Damage formula must be a string.");
+  }
+
+  const normalizedFormula = formula.trim().toLowerCase();
+  const diceMatch = normalizedFormula.match(/^(\d+)d(\d+)$/);
+  if (diceMatch) {
+    const diceCount = Number(diceMatch[1]);
+    const dieSides = Number(diceMatch[2]);
+    validateDice(diceCount, dieSides);
+    return { formula: normalizedFormula, diceCount, dieSides, flat: 0 };
+  }
+
+  if (/^\d+$/.test(normalizedFormula)) {
+    const flat = Number(normalizedFormula);
+    if (!Number.isSafeInteger(flat)) {
+      throw new RangeError("Flat damage must be a safe integer.");
+    }
+    return { formula: normalizedFormula, diceCount: 0, dieSides: 0, flat };
+  }
+
+  throw new TypeError("Damage formula must be a number or dice expression such as 2d6.");
+}
+
+export function rollDamageFormula(formula, multiplier = 1, random = Math.random) {
+  const parsed = parseDamageFormula(formula);
+  if (!Number.isSafeInteger(multiplier) || multiplier < 1) {
+    throw new RangeError("Damage multiplier must be a positive safe integer.");
+  }
+  if (typeof random !== "function") {
+    throw new TypeError("Random source must be a function.");
+  }
+
+  const diceCount = parsed.diceCount * multiplier;
+  if (!Number.isSafeInteger(diceCount) || diceCount > 200) {
+    throw new RangeError("Critical damage cannot exceed 200 dice.");
+  }
+  const rolls = parsed.dieSides === 0
+    ? []
+    : Array.from({ length: diceCount }, () => rollDamageDie(parsed.dieSides, random));
+  return {
+    formula: parsed.formula,
+    rolls,
+    diceCount,
+    dieSides: parsed.dieSides,
+    flat: parsed.flat,
+    total: rolls.reduce((sum, roll) => sum + roll, parsed.flat),
+  };
+}
+
+export function rollAttackDamage({
+  baseFormula,
+  critical = false,
+  criticalMultiplier = 2,
+  attributeBonus = 0,
+  extraDamage = [],
+}, random = Math.random) {
+  if (typeof critical !== "boolean") {
+    throw new TypeError("Critical flag must be a boolean.");
+  }
+  if (typeof attributeBonus !== "number" || !Number.isFinite(attributeBonus)) {
+    throw new TypeError("Damage attribute bonus must be a finite number.");
+  }
+  if (!Array.isArray(extraDamage)) {
+    throw new TypeError("Extra damage must be an array.");
+  }
+
+  const base = rollDamageFormula(
+    baseFormula,
+    critical ? criticalMultiplier : 1,
+    random,
+  );
+  const extras = extraDamage.map((extra) => {
+    if (extra === null || typeof extra !== "object" || Array.isArray(extra)) {
+      throw new TypeError("Each extra damage entry must be an object.");
+    }
+    const roll = rollDamageFormula(extra.formula, 1, random);
+    return {
+      ...roll,
+      damageType: typeof extra.damageType === "string" ? extra.damageType.trim() : "",
+    };
+  });
+  const total = base.total + attributeBonus +
+    extras.reduce((sum, extra) => sum + extra.total, 0);
+  if (!Number.isSafeInteger(total)) {
+    throw new RangeError("Total attack damage must be a safe integer.");
+  }
+
+  return { base, attributeBonus, extras, total };
+}
+
 export function rollDice(diceCount, dieSides, random = Math.random) {
   validateDice(diceCount, dieSides);
   if (typeof random !== "function") {

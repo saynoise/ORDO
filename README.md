@@ -1,6 +1,6 @@
 # ORDO — Ficha digital de agente
 
-**Versão atual: 1.10.4**
+**Versão atual: 1.11.0**
 
 Ficha web estática para organizar personagens de **Ordem Paranormal RPG**. O projeto usa HTML, CSS e JavaScript nativo, sem etapa de build ou servidor de aplicação.
 
@@ -22,7 +22,10 @@ Ficha web estática para organizar personagens de **Ordem Paranormal RPG**. O pr
 - Perícias em tabela compacta, com busca, treinamento destacado, bônus adicionais e rolagens pelo nome ou pelo botão.
 - Abas de combate, habilidades, rituais e inventário em um painel de ação.
 - Formulários de criação nessas abas recolhidos até o jogador solicitar sua abertura.
-- Criação de ataques com atributo de teste, bônus e dados de dano configuráveis.
+- Criação e edição de ataques com fórmula de dano, margem e multiplicador crítico, bônus, tipo, alcance, perícia, atributo de dano e danos extras.
+- Rolagens de ataque com atributo, treinamento e outros bônus da perícia; críticos multiplicam somente os dados de dano base, e os danos extras são rolados separadamente.
+- Resumo dos ataques com perícia, dano, crítico, tipo e alcance; resultados críticos e dano total aparecem na notificação, no Discord e no Painel do Mestre.
+- Ataques antigos são migrados automaticamente para os novos campos sem perder os dados já salvos.
 - Cadastro de habilidades com título e descrição.
 - Rituais com dados configuráveis para as formas normal, discente e verdadeira, rolagens individuais e opção de recolher os detalhes.
 - Salvamento automático no armazenamento local do navegador.
@@ -74,7 +77,7 @@ A URL do webhook do Discord é mantida apenas durante a sessão da página e nã
 - `js/data.js`: catálogos de atributos, perícias, classes e graus de treinamento.
 - `js/state.js`: múltiplas fichas, persistência local com migração e importação/exportação JSON.
 - `js/rules.js`: cálculos de perícias, recursos máximos, defesa, bloqueio, esquiva, deslocamento, carga e limite de PE por turno.
-- `js/dice.js`: rolagens de testes e seleção do dado.
+- `js/dice.js`: rolagens de testes, interpretação de fórmulas de dano e aplicação de multiplicadores críticos.
 - `js/discord.js`: validação do webhook e envio de resultados ao Discord.
 - `js/sync.js`: conexão PeerJS/WebRTC entre jogador e Mestre.
 - `js/ui-player.js`: renderização da interface e interação com o jogador.

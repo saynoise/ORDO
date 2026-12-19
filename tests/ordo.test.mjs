@@ -6,7 +6,12 @@ import {
   calculateSkillBonus,
   calculateStatusMaximos,
 } from "../js/rules.js";
-import { rollTest } from "../js/dice.js";
+import {
+  parseDamageFormula,
+  rollAttackDamage,
+  rollTest,
+} from "../js/dice.js";
+import { sendRollToDiscord } from "../js/discord.js";
 import { connectToGM, generateRoomCode, initGM } from "../js/sync.js";
 
 const baseSheet = {
@@ -179,6 +184,80 @@ test("atributo zero rola dois dados, escolhe o menor e aplica o bônus", () => {
     total: 1,
     natural20: false,
   });
+});
+
+test("fórmula de dano aceita dados e valores fixos", () => {
+  assert.deepEqual(parseDamageFormula(" 2D6 "), {
+    formula: "2d6",
+    diceCount: 2,
+    dieSides: 6,
+    flat: 0,
+  });
+  assert.deepEqual(parseDamageFormula("5"), {
+    formula: "5",
+    diceCount: 0,
+    dieSides: 0,
+    flat: 5,
+  });
+  assert.throws(() => parseDamageFormula("2d7"), /Die sides/i);
+});
+
+test("ataque crítico multiplica apenas os dados de dano base", () => {
+  const rolls = [0, 0.2, 0.4, 0.6, 0.8, 0.999, 0.5, 0.25];
+  const damage = rollAttackDamage({
+    baseFormula: "2d6",
+    critical: true,
+    criticalMultiplier: 3,
+    attributeBonus: 2,
+    extraDamage: [{ formula: "1d4", damageType: "Fogo" }],
+  }, () => rolls.shift());
+
+  assert.deepEqual(damage.base.rolls, [1, 2, 3, 4, 5, 6]);
+  assert.equal(damage.base.total, 21);
+  assert.equal(damage.attributeBonus, 2);
+  assert.deepEqual(damage.extras[0].rolls, [3]);
+  assert.equal(damage.total, 26);
+
+  const fixedDamage = rollAttackDamage({
+    baseFormula: "5",
+    critical: true,
+    criticalMultiplier: 4,
+    attributeBonus: 2,
+    extraDamage: [{ formula: "3" }],
+  });
+  assert.equal(fixedDamage.total, 10);
+});
+
+test("webhook inclui dano e aviso de acerto crítico", async () => {
+  let request;
+  await sendRollToDiscord({
+    webhookUrl: "https://discord.com/api/webhooks/123456/token",
+    agentName: "Agente",
+    testName: "Golpe",
+    result: {
+      rolls: [19],
+      selectedDie: 19,
+      bonus: 5,
+      total: 24,
+      natural20: false,
+    },
+    details: {
+      critical: true,
+      criticalThreshold: 19,
+      criticalMultiplier: 3,
+      damageTotal: 18,
+      damageType: "Corte",
+    },
+  }, async (url, options) => {
+    request = { url, options };
+    return { ok: true, status: 204 };
+  });
+
+  const payload = JSON.parse(request.options.body);
+  assert.equal(payload.embeds[0].title, "ACERTO CRÍTICO");
+  assert.equal(payload.embeds[0].fields.find((field) => field.name === "Crítico").value,
+    "SIM — margem 19, dano base x3");
+  assert.equal(payload.embeds[0].fields.find((field) => field.name === "Dano total").value, "18");
 });
 
 test("sync.js gera código de sala e recebe fichas, rolagens e desconexões", () => {
@@ -361,6 +440,26 @@ test("state.js migra, persiste, alterna, duplica, exclui e importa fichas", asyn
   const loadedState = state.loadState();
   assert.deepEqual(loadedState, state.getState());
   assert.equal(state.getActiveSheetId(), importedId);
+
+  const attack = {
+    id: "attack-1",
+    name: "Golpe",
+    damageFormula: "2d6",
+    criticalThreshold: 19,
+    criticalMultiplier: 3,
+    attackBonus: 2,
+    damageType: "Impacto",
+    range: "Curto",
+    skillId: "luta",
+    damageAttribute: "FOR",
+    extraDamage: [{ id: "extra-1", formula: "1d4", damageType: "Fogo" }],
+  };
+  state.setState({ attacks: [attack] });
+  assert.deepEqual(state.getState().attacks, [attack]);
+  assert.deepEqual(
+    JSON.parse(values.get(storageKey)).sheets[importedId].attacks,
+    [attack],
+  );
 
   const previousState = state.getState();
   const previousStorage = values.get(storageKey);
