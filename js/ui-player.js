@@ -564,7 +564,16 @@ function buildAttributeControls() {
 function buildVitalControls() {
   for (const vital of VITALS) {
     const row = createElement("div", `vital-row vital-${vital.id}`);
-    const label = createElement("span", "vital-label", vital.id.toUpperCase());
+    const label = createElement("div", "vital-label");
+    const displayName = {
+      pv: "Vida",
+      pe: "Esforço",
+      san: "Sanidade",
+    }[vital.id];
+    label.append(
+      createElement("span", "", vital.id.toUpperCase()),
+      createElement("span", "vital-name", displayName),
+    );
     label.title = vital.label;
     const body = createElement("div", "vital-body");
     const numbers = createElement("div", "vital-numbers");
@@ -601,17 +610,17 @@ function buildVitalControls() {
     decrement.dataset.vitalStep = vital.id;
     decrement.dataset.delta = "-1";
     decrement.setAttribute("aria-label", `Reduzir ${vital.id.toUpperCase()}`);
-    const progress = document.createElement("progress");
-    progress.className = "vital-progress";
-    progress.dataset.vitalProgress = vital.id;
-    progress.setAttribute("aria-label", vital.label);
     const increment = createElement("button", "step-button", "+");
     increment.type = "button";
     increment.dataset.vitalStep = vital.id;
     increment.dataset.delta = "1";
     increment.setAttribute("aria-label", `Aumentar ${vital.id.toUpperCase()}`);
-    controls.append(decrement, progress, increment);
-    body.append(numbers, controls);
+    const progress = document.createElement("progress");
+    progress.className = "vital-progress";
+    progress.dataset.vitalProgress = vital.id;
+    progress.setAttribute("aria-label", vital.label);
+    controls.append(decrement, increment);
+    body.append(numbers, progress, controls);
     row.append(label, body);
     vitalsList.append(row);
   }
@@ -785,11 +794,11 @@ function renderVitalBonuses(sheet) {
 function getDerivedValues(sheet) {
   return [
     { label: "Defesa", value: calculateDefense(sheet) },
-    { label: "Bloqueio", value: calculateBlockReduction(sheet), unit: "dano" },
+    { label: "Bloqueio", value: calculateBlockReduction(sheet) },
     { label: "Esquiva", value: calculateDodgeDefense(sheet) },
-    { label: "PE / turno", value: calculatePePerTurnLimit(sheet) },
+    { label: "PE / Turno", value: calculatePePerTurnLimit(sheet) },
     { label: "Deslocamento", value: calculateMovement(sheet), unit: "m" },
-    { label: "Limite carga", value: calculateLoadLimit(sheet), unit: "espaços" },
+    { label: "Limite de carga", value: calculateLoadLimit(sheet), unit: "esp." },
   ];
 }
 
@@ -939,39 +948,63 @@ function renderAbilities(abilities) {
 
 function renderAttacks(attacks) {
   attacksList.replaceChildren();
+  document.querySelector("#attack-count").textContent =
+    `${String(attacks.length).padStart(2, "0")} ${attacks.length === 1 ? "ATAQUE" : "ATAQUES"}`;
   if (attacks.length === 0) {
     attacksList.append(createElement("div", "empty-state", "Nenhum ataque criado."));
     return;
   }
 
-  for (const attack of attacks) {
-    const row = createElement("div", "attack-item");
-    const details = createElement("div", "attack-item-details");
-    details.append(createElement("strong", "", attack.name));
+  for (const [index, attack] of attacks.entries()) {
+    const row = createElement("article", "attack-item");
+    const heading = createElement("div", "attack-item-heading");
+    const kind = createElement("div", "attack-kind");
+    kind.append(
+      createElement("span", "attack-index", String(index + 1).padStart(2, "0")),
+      createElement("span", "attack-category", "/ ATAQUE"),
+    );
+    const remove = createElement("button", "icon-button attack-remove");
+    remove.type = "button";
+    remove.dataset.removeAttack = attack.id;
+    remove.setAttribute("aria-label", `Remover ataque ${attack.name}`);
+    const removeIcon = document.createElement("img");
+    removeIcon.src = "assets/figma/delete.svg";
+    removeIcon.alt = "";
+    remove.append(removeIcon);
+    heading.append(kind, remove);
+
+    const title = createElement("h3", "attack-title", attack.name);
     const attributeName = ATTRIBUTES.find(({ id }) => id === attack.attribute)?.nome;
     const bonus = `${attack.bonus >= 0 ? "+" : ""}${attack.bonus}`;
-    details.append(
-      createElement(
-        "span",
-        "",
-        `${attack.attribute} · ${attack.diceCount}d${attack.dieSides} dano · teste ${bonus}`,
-      ),
-    );
+    const stats = createElement("div", "attack-stats");
+    for (const [label, value] of [
+      ["ATRIBUTO", attack.attribute],
+      ["DANO", `${attack.diceCount}d${attack.dieSides}`],
+      ["TESTE", bonus],
+    ]) {
+      const stat = createElement("div", "attack-stat");
+      stat.append(
+        createElement("span", "attack-stat-label", label),
+        createElement("span", "attack-stat-value", value),
+      );
+      stats.append(stat);
+    }
 
-    const actions = createElement("div", "attack-item-actions");
-    const roll = createElement("button", "button button-primary attack-roll", "Rolar");
+    const footer = createElement("div", "attack-footer");
+    footer.append(createElement("span", "attack-test-label", attributeName ?? attack.attribute));
+    const roll = createElement("button", "button attack-roll");
     roll.type = "button";
     roll.dataset.rollAttack = attack.id;
     roll.setAttribute(
       "aria-label",
       `Rolar ataque ${attack.name} usando ${attributeName}`,
     );
-    const remove = createElement("button", "icon-button", "×");
-    remove.type = "button";
-    remove.dataset.removeAttack = attack.id;
-    remove.setAttribute("aria-label", `Remover ataque ${attack.name}`);
-    actions.append(roll, remove);
-    row.append(details, actions);
+    const rollIcon = document.createElement("img");
+    rollIcon.src = "assets/figma/roll.svg";
+    rollIcon.alt = "";
+    roll.append(rollIcon, document.createTextNode("Rolar"));
+    footer.append(roll);
+    row.append(heading, title, stats, footer);
     attacksList.append(row);
   }
 }
@@ -1021,6 +1054,13 @@ function render(sheet = getState()) {
     "Classe desconhecida";
   document.querySelector("#active-sheet-summary").textContent =
     `${sheet.agentName.trim() || "Agente"} • ${agentClass} • NEX ${sheet.nex}%`;
+  document.querySelector("#agent-class-summary").textContent = agentClass;
+  document.querySelector("#agent-nex-summary").textContent = `NEX ${sheet.nex}%`;
+  document.querySelector("#agent-path-summary").textContent = sheet.path.trim() || "—";
+  document.querySelector("#agent-origin-summary").textContent = sheet.origin.trim() || "—";
+  document.querySelector("#player-name-summary").textContent = sheet.playerName.trim() || "—";
+  document.querySelector("#campaign-name-summary").textContent =
+    sheet.campaignName.trim() || "—";
   document.querySelector("#agent-name").value = sheet.agentName;
   document.querySelector("#agent-heading").textContent =
     sheet.agentName.trim() || "Agente";

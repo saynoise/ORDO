@@ -2335,6 +2335,1605 @@ progress::-moz-progress-bar {
   }
 }
 
+.player-page {
+  --page: #101116;
+  --panel: #12141a;
+  --panel-raised: #15171e;
+  --panel-hover: #1d202a;
+  --line: #272b36;
+  --line-strong: #3a3e4b;
+  --text: #f2f0f2;
+  --muted: #a0a4b0;
+  --faint: #858999;
+  --red: #f75f7f;
+  --red-soft: rgb(247 95 127 / 12%);
+  --green: #51dbac;
+  --amber: #d5aedb;
+  --radius: 3px;
+  min-height: 100vh;
+  background: var(--page);
+  color: var(--text);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+.player-page .topbar,
+.player-page .dossier-cover,
+.player-page .player-footer {
+  background: #101116;
+}
+
+.player-page .player-topbar {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  display: flex;
+  min-height: 56px;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 0 max(16px, calc((100vw - 1440px) / 2 + 32px));
+  border-bottom: 1px solid #252936;
+  backdrop-filter: blur(16px);
+}
+
+.player-page .topbar-identity {
+  flex: 1 1 auto;
+  gap: 14px;
+}
+
+.player-page .brand {
+  gap: 8px;
+}
+
+.player-page .brand-mark {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 0;
+  color: transparent;
+}
+
+.player-page .brand-mark img {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.player-page .brand-copy strong {
+  color: #f2f0f2;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 21px;
+  letter-spacing: 1.2px;
+}
+
+.player-page .active-sheet-summary {
+  flex: 0 1 auto;
+  color: #a0a4b0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+}
+
+.player-page .active-sheet-summary::before {
+  margin-right: 12px;
+  color: #454956;
+  content: "/";
+}
+
+.player-page .topbar-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+}
+
+.player-page .topbar-actions .button,
+.player-page .topbar-actions .sheet-menu > summary {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 9px;
+  border: 1px solid #252936;
+  border-radius: 3px;
+  background: #15171e;
+  color: #f2f0f2;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.player-page .topbar-actions .button:hover,
+.player-page .topbar-actions .sheet-menu > summary:hover {
+  border-color: #3a3e4b;
+  background: #1d202a;
+}
+
+.player-page .sheet-menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.player-page .sheet-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.player-page .button-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+
+.player-page .button-indicator {
+  display: none;
+}
+
+.player-page .webhook-status-group,
+.player-page .sync-status-group {
+  display: inline-flex;
+  align-items: center;
+  color: #a0a4b0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.player-page .webhook-status,
+.player-page .sync-status {
+  color: #a0a4b0;
+  font-size: inherit;
+}
+
+.player-page #webhook-status {
+  color: #a0a4b0;
+}
+
+.player-page .button-indicator.is-connected ~ .webhook-status-group .webhook-status {
+  color: #40d9a7;
+}
+
+.player-page #sync-status {
+  color: #a0a4b0;
+}
+
+.player-page #sync-status.is-connected {
+  color: #40d9a7;
+}
+
+.player-page .sheet-menu {
+  position: relative;
+}
+
+.player-page .sheet-menu-panel {
+  z-index: 8;
+  border: 1px solid #272b36;
+  border-radius: 3px;
+  background: #15171e;
+  box-shadow: 0 12px 28px rgb(0 0 0 / 35%);
+}
+
+.player-page .dossier-cover {
+  display: flex;
+  min-height: 131px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px max(16px, calc((100vw - 1440px) / 2 + 32px));
+  border-bottom: 1px solid #252936;
+}
+
+.player-page .dossier-copy {
+  min-width: 0;
+}
+
+.player-page .dossier-eyebrow,
+.player-page .dossier-reference,
+.player-page .dossier-classification p,
+.player-page .dossier-classification span,
+.player-page .player-footer {
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.player-page .dossier-eyebrow {
+  margin: 0 0 3px;
+  color: #ff6a88;
+  font-size: 10px;
+  letter-spacing: 1.3px;
+}
+
+.player-page .dossier-copy h1 {
+  margin: 0;
+  color: #f2f0f2;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 48px;
+  font-weight: 700;
+  letter-spacing: -2.3px;
+  line-height: 1.05;
+}
+
+.player-page .dossier-reference {
+  margin: 7px 0 0;
+  color: #a0a4b0;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.player-page .dossier-seal {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 28px;
+}
+
+.player-page .dossier-classification {
+  display: grid;
+  gap: 6px;
+}
+
+.player-page .dossier-classification span {
+  width: max-content;
+  padding: 4px 10px;
+  border: 1px solid #653040;
+  background: #24131b;
+  color: #ff6a88;
+  font-size: 10px;
+  letter-spacing: 1.6px;
+}
+
+.player-page .dossier-classification p {
+  margin: 0;
+  color: #a0a4b0;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.player-page .dossier-seal > img {
+  display: block;
+  width: 190px;
+  height: 112px;
+  object-fit: contain;
+}
+
+.player-page .workspace {
+  display: grid;
+  width: min(1440px, 100%);
+  grid-template-columns: minmax(260px, 304fr) minmax(480px, 696fr) minmax(280px, 344fr);
+  align-items: start;
+  gap: 16px;
+  margin: 0 auto;
+  padding: 18px 32px 18px;
+}
+
+.player-page .sheet-sidebar {
+  position: static;
+  display: grid;
+  gap: 12px;
+}
+
+.player-page .panel {
+  overflow: hidden;
+  border: 1px solid #272b36;
+  border-radius: 3px;
+  background: #12141a;
+  box-shadow: none;
+}
+
+.player-page .sheet-sidebar > .panel {
+  padding: 12px;
+}
+
+.player-page .agent-panel {
+  display: grid;
+  gap: 10px;
+}
+
+.player-page .agent-card-index,
+.player-page .agent-attributes-heading,
+.player-page .agent-meta > div,
+.player-page .skills-index,
+.player-page .skills-reference,
+.player-page .attack-kind,
+.player-page .attack-stat-label,
+.player-page .attack-count,
+.player-page .roll-history-index,
+.player-page .player-footer {
+  font-family: "JetBrains Mono", monospace;
+}
+
+.player-page .agent-card-index,
+.player-page .agent-attributes-heading,
+.player-page .roll-history-index {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.player-page .agent-card-index .eyebrow,
+.player-page .agent-attributes-heading .eyebrow,
+.player-page .roll-history-index .eyebrow {
+  margin: 0;
+  color: #f75f7f;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.player-page .agent-case-code {
+  color: #8c91a2;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 9px;
+  letter-spacing: 0.6px;
+}
+
+.player-page .agent-profile {
+  grid-template-columns: 86px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+
+.player-page .portrait-frame {
+  width: 86px;
+  height: 106px;
+  border: 0;
+  border-radius: 2px;
+  background: #0f1117;
+}
+
+.player-page .photo-placeholder,
+.player-page .agent-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+}
+
+.player-page .photo-placeholder {
+  background: #171923 url("../assets/figma/gugenryu-portrait.png") center / cover no-repeat;
+  color: transparent;
+  font-size: 0;
+}
+
+.player-page .agent-photo {
+  z-index: 1;
+}
+
+.player-page .portrait-reticle {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.player-page .photo-change {
+  z-index: 3;
+  border-radius: 2px;
+}
+
+.player-page .agent-profile-copy {
+  gap: 5px;
+}
+
+.player-page .agent-profile-copy .section-heading {
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.player-page .agent-profile-copy h2 {
+  margin: 0;
+  color: #f2f0f2;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  line-height: 1.04;
+}
+
+.player-page .agent-class-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  color: #a0a4b0;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.player-page .agent-nex-chip {
+  padding: 2px 4px;
+  border: 1px solid #4d2c40;
+  border-radius: 3px;
+  background: #251723;
+  color: #f75f7f;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.player-page .agent-profile-copy .attribute-edit-button {
+  min-height: 24px;
+  padding: 0 7px;
+  border-radius: 3px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 9px;
+}
+
+.player-page .photo-remove {
+  font-family: Inter, sans-serif;
+}
+
+.player-page .agent-meta {
+  display: grid;
+  gap: 5px;
+}
+
+.player-page .agent-meta > div {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 9px;
+  line-height: 1.25;
+}
+
+.player-page .agent-meta > div > span {
+  flex: 0 0 auto;
+  color: #8c91a2;
+  letter-spacing: 0.6px;
+}
+
+.player-page .agent-meta output {
+  overflow: hidden;
+  color: #f2f0f2;
+  font-family: Inter, sans-serif;
+  font-size: 11px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-page .agent-divider {
+  height: 1px;
+  background: #272b36;
+}
+
+.player-page .agent-attributes-heading .eyebrow {
+  color: #8c91a2;
+  font-size: 10px;
+  letter-spacing: 0.8px;
+}
+
+.player-page .agent-attributes-heading > span {
+  color: #8c91a2;
+  font-size: 8px;
+  letter-spacing: 0.55px;
+}
+
+.player-page .attribute-controls-row {
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px;
+  margin: -4px 0 0;
+}
+
+.player-page .attribute-nex-field {
+  display: flex;
+  width: auto;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+}
+
+.player-page .field-nex .field-label {
+  font-size: 8px;
+}
+
+.player-page .field-nex .input-suffix {
+  width: 67px;
+  height: 24px;
+  gap: 3px;
+  padding-right: 3px;
+  border-radius: 2px;
+  background: #0f1117;
+}
+
+.player-page .field-nex .input-suffix input {
+  height: 22px;
+  padding: 0 4px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+}
+
+.player-page .field-nex .input-suffix > span {
+  font-size: 8px;
+}
+
+.player-page .nex-stepper {
+  height: 20px;
+  flex-basis: 14px;
+}
+
+.player-page .nex-stepper button {
+  min-width: 14px;
+  width: 14px;
+  height: 10px;
+  font-size: 7px;
+}
+
+.player-page .attribute-controls-row .attribute-edit-button {
+  min-height: 24px;
+  padding: 0 6px;
+  border-radius: 2px;
+  font-size: 8px;
+}
+
+.player-page .attributes-grid {
+  gap: 5px;
+  margin: -2px 0 0;
+}
+
+.player-page .attribute-card {
+  gap: 2px;
+  padding: 6px 3px;
+  border: 1px solid #272b36;
+  border-radius: 3px;
+  background: #0f1117;
+}
+
+.player-page .attribute-card label {
+  color: #a0a4b0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.player-page .attribute-card input {
+  color: #f2f0f2;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.player-page .vital-panel,
+.player-page .derived-panel {
+  padding: 12px;
+}
+
+.player-page .vital-panel .section-heading-compact,
+.player-page .derived-panel .section-heading-compact {
+  align-items: center;
+}
+
+.player-page .vital-panel .section-heading-compact h2,
+.player-page .derived-panel .section-heading-compact h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.player-page .resource-heading-actions {
+  gap: 6px;
+}
+
+.player-page .resource-heading-actions > .eyebrow {
+  color: #8c91a2;
+  font-size: 9px;
+  letter-spacing: 0.6px;
+}
+
+.player-page .vital-bonus-toggle {
+  display: inline-flex;
+  min-height: 18px;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #a0a4b0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 8px;
+}
+
+.player-page .vital-bonus-toggle::before {
+  width: 22px;
+  height: 11px;
+  border-radius: 6px;
+  background: radial-gradient(circle at 5px 50%, #858999 0 3px, transparent 3.5px), #292d3a;
+  content: "";
+}
+
+.player-page .vital-bonus-toggle[aria-expanded="true"]::before {
+  background: radial-gradient(circle at 17px 50%, #f2f0f2 0 3px, transparent 3.5px), #40a984;
+}
+
+.player-page .vital-bonus-fields {
+  margin-top: 3px;
+}
+
+.player-page .vitals-list {
+  gap: 9px;
+  margin-top: 0;
+}
+
+.player-page .vital-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "label numbers"
+    "progress progress"
+    "controls controls";
+  gap: 5px 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #272b36;
+}
+
+.player-page .vital-row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.player-page .vital-body {
+  display: contents;
+}
+
+.player-page .vital-label {
+  display: flex;
+  grid-area: label;
+  align-items: center;
+  gap: 6px;
+  color: var(--vital-color, #f75f7f);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.player-page .vital-name {
+  color: #a0a4b0;
+  font-family: Inter, sans-serif;
+  font-size: 11px;
+}
+
+.player-page .vital-numbers {
+  grid-area: numbers;
+  justify-content: flex-end;
+  gap: 3px;
+  color: #8c91a2;
+  font-size: 10px;
+}
+
+.player-page .vital-current-input {
+  width: 24px;
+  min-width: 20px;
+  flex: 0 1 24px;
+  border: 0;
+  color: #f2f0f2;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 17px;
+  font-weight: 500;
+  text-align: right;
+}
+
+.player-page .vital-max {
+  gap: 2px;
+}
+
+.player-page .vital-max-value {
+  width: 22px;
+  min-width: 20px;
+  border: 0;
+  color: #8c91a2;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.player-page .vital-maximize {
+  min-height: 18px;
+  padding: 0 5px;
+  border-radius: 2px;
+  font-size: 8px;
+}
+
+.player-page .vital-progress {
+  grid-area: progress;
+  height: 5px;
+  border-radius: 0;
+  background: #282b37;
+}
+
+.player-page .vital-progress::-webkit-progress-bar {
+  border-radius: 0;
+  background: #282b37;
+}
+
+.player-page .vital-progress::-webkit-progress-value {
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, var(--vital-color) 0 12px, #12141a 12px 14px);
+}
+
+.player-page .vital-progress::-moz-progress-bar {
+  background: repeating-linear-gradient(90deg, var(--vital-color) 0 12px, #12141a 12px 14px);
+}
+
+.player-page .vital-controls {
+  grid-area: controls;
+  gap: 3px;
+}
+
+.player-page .vital-controls .step-button {
+  width: 22px;
+  height: 21px;
+  border-radius: 2px;
+  background: #0f1117;
+  font-size: 12px;
+}
+
+.player-page .vital-pv {
+  --vital-color: #f75f7f;
+}
+
+.player-page .vital-pe {
+  --vital-color: #a884f5;
+}
+
+.player-page .vital-san {
+  --vital-color: #54b9e8;
+}
+
+.player-page .derived-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 9px;
+}
+
+.player-page .derived-stat {
+  min-height: 48px;
+  padding: 6px;
+  border: 1px solid #272b36;
+  border-radius: 2px;
+  background: #0f1117;
+}
+
+.player-page .stat-label {
+  color: #9297a8;
+  font-family: Inter, sans-serif;
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.player-page .stat-value {
+  margin-top: 2px;
+  color: #f2f0f2;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.player-page .stat-unit {
+  font-family: Inter, sans-serif;
+  font-size: 9px;
+}
+
+.player-page .skills-panel-inner {
+  padding: 14px;
+}
+
+.player-page .skills-panel-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px 12px;
+}
+
+.player-page .skills-index .eyebrow {
+  color: #f75f7f;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.player-page .skills-reference {
+  margin: 0;
+  color: #9297a8;
+  font-size: 9px;
+  letter-spacing: 0.7px;
+  text-align: right;
+}
+
+.player-page .skills-heading-title h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #f2f0f2;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.8px;
+}
+
+.player-page .skill-count {
+  min-width: 21px;
+  height: 21px;
+  border: 1px solid #4e2c3a;
+  border-radius: 3px;
+  background: #211721;
+  color: #f75f7f;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+}
+
+.player-page .skills-legend {
+  justify-content: flex-end;
+  gap: 12px;
+  margin: 0;
+  color: #a9adba;
+  font-size: 10px;
+}
+
+.player-page .skills-legend span {
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.player-page .legend-dot {
+  width: 5px;
+  height: 5px;
+  background: #51dbac;
+}
+
+.player-page .legend-required {
+  display: none;
+}
+
+.player-page .skills-legend span:last-child .legend-required {
+  display: inline-block;
+  width: auto;
+  height: auto;
+  border: 1px solid #44334a;
+  border-radius: 2px;
+  background: #241c2a;
+}
+
+.player-page .skills-legend span:last-child .legend-required::after {
+  color: #d5aedb;
+  content: "REQ";
+  font-family: "JetBrains Mono", monospace;
+  font-size: 8px;
+}
+
+.player-page .skills-legend span:last-child {
+  font-size: 0;
+}
+
+.player-page .skill-search {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  margin: 10px 0 12px;
+}
+
+.player-page .skill-search input {
+  height: 34px;
+  padding: 0 10px 0 31px;
+  border: 1px solid #272b36;
+  border-radius: 3px;
+  background: #0e1015;
+  color: #f2f0f2;
+  font-size: 12px;
+}
+
+.player-page .skill-search input::placeholder {
+  color: #a9adba;
+}
+
+.player-page .skill-search-icon {
+  position: absolute;
+  z-index: 1;
+  left: 10px;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #a9adba;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.player-page .skill-search-icon::after {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  width: 5px;
+  height: 1.5px;
+  transform: rotate(45deg);
+  transform-origin: left center;
+  background: #a9adba;
+  content: "";
+}
+
+.player-page .skills-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.player-page .skills-table {
+  border: 1px solid #272b36;
+  background: #12141a;
+}
+
+.player-page .skills-table thead {
+  height: 28px;
+  background: #1d202a;
+}
+
+.player-page .skills-table thead th {
+  height: 28px;
+  padding: 0 3px;
+  border-bottom: 1px solid #272b36;
+  color: #9297a8;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.4px;
+}
+
+.player-page .skills-table thead th:first-child {
+  padding-left: 7px;
+}
+
+.player-page .skills-table thead th:nth-child(2) {
+  width: 26px;
+}
+
+.player-page .skills-table thead th:nth-child(3) {
+  width: 44px;
+}
+
+.player-page .skills-table thead th:nth-child(4) {
+  width: 40px;
+}
+
+.player-page .skills-table thead th:nth-child(5) {
+  width: 35px;
+}
+
+.player-page .skills-table thead th:last-child {
+  width: 36px;
+}
+
+.player-page .skills-table tbody tr {
+  height: 43px;
+  border-bottom: 1px solid #272b36;
+}
+
+.player-page .skills-table tbody th,
+.player-page .skills-table tbody td {
+  padding: 3px 2px;
+}
+
+.player-page .skills-table tbody th:first-child {
+  padding-left: 7px;
+}
+
+.player-page .skill-name {
+  color: #f2f0f2;
+  font-family: Inter, sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.player-page .skill-name-roll:hover:not(:disabled) {
+  color: #51dbac;
+}
+
+.player-page .skill-row.is-trained .skill-name,
+.player-page .skill-row.is-trained .skill-total {
+  color: #51dbac;
+}
+
+.player-page .skill-attribute {
+  color: #a9adba;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.player-page .skill-required {
+  padding: 1px 3px;
+  border: 1px solid #44334a;
+  border-radius: 2px;
+  background: #241c2a;
+  color: #d5aedb;
+  font-size: 8px;
+}
+
+.player-page .skill-training-cell select,
+.player-page .skill-other-cell input {
+  height: 23px;
+  padding: 0 2px;
+  border: 1px solid #272b36;
+  border-radius: 2px;
+  background: #0e1015;
+  color: #a9adba;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 9px;
+  text-align: center;
+}
+
+.player-page .skill-row.is-trained .skill-training-cell select {
+  border-color: #285543;
+  background: #12231e;
+  color: #51dbac;
+}
+
+.player-page .skill-total {
+  color: #f2f0f2;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.player-page .roll-button {
+  width: 30px;
+  height: 23px;
+  border: 1px solid #593042;
+  border-radius: 2px;
+  background: #221820;
+  color: #f75f7f;
+  font-size: 8px;
+}
+
+.player-page .roll-button:hover:not(:disabled) {
+  border-color: #f75f7f;
+  background: #2d1822;
+}
+
+.player-page .details-panel {
+  display: flex;
+  flex-direction: column;
+  border-radius: 3px;
+}
+
+.player-page .details-panel .tabs {
+  min-height: 40px;
+  gap: 0;
+  padding: 0 2px;
+  background: #0f1117;
+}
+
+.player-page .details-panel .tab-button {
+  min-height: 40px;
+  flex: 1 1 0;
+  justify-content: center;
+  padding: 0 7px;
+  font-size: 10px;
+}
+
+.player-page .details-panel .tab-button::after {
+  right: 0;
+  left: 0;
+  height: 2px;
+}
+
+.player-page .details-panel .tab-button.is-active {
+  border-radius: 3px 3px 0 0;
+  background: #241722;
+  color: #ff6a89;
+}
+
+.player-page .details-panel .tab-panel {
+  padding: 12px;
+}
+
+.player-page .combat-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "index count"
+    "title button";
+  align-items: center;
+  gap: 5px 8px;
+  margin-bottom: 12px;
+}
+
+.player-page .combat-toolbar .content-heading {
+  display: contents;
+  margin: 0;
+}
+
+.player-page .combat-toolbar .content-heading > div {
+  display: contents;
+}
+
+.player-page .combat-toolbar .eyebrow {
+  grid-area: index;
+  color: #ff6a89;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.player-page .attack-count {
+  grid-area: count;
+  color: #9297a8;
+  font-size: 9px;
+  letter-spacing: 0.65px;
+  text-align: right;
+}
+
+.player-page .combat-toolbar h2 {
+  grid-area: title;
+  margin: 0;
+  color: #f2f0f2;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.7px;
+}
+
+.player-page #panel-combat .creation-toggle {
+  grid-area: button;
+  min-height: 28px;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid #c51640;
+  border-radius: 3px;
+  background: #c51640;
+  color: #f2f0f2;
+  font-size: 11px;
+}
+
+.player-page #panel-combat .creation-toggle:hover {
+  background: #df204d;
+}
+
+.player-page .attack-list {
+  gap: 10px;
+}
+
+.player-page .attack-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  padding: 9px 10px;
+  border: 1px solid #272b36;
+  border-radius: 3px;
+  background: #0f1117;
+}
+
+.player-page .attack-item-heading,
+.player-page .attack-kind,
+.player-page .attack-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.player-page .attack-kind {
+  justify-content: flex-start;
+  gap: 6px;
+  font-size: 9px;
+}
+
+.player-page .attack-index {
+  color: #ff6a89;
+}
+
+.player-page .attack-category {
+  color: #9297a8;
+  letter-spacing: 0.55px;
+}
+
+.player-page .attack-remove {
+  width: 26px;
+  height: 26px;
+  border: 1px solid #272b36;
+  border-radius: 2px;
+  background: #0f1117;
+}
+
+.player-page .attack-remove img {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.player-page .attack-title {
+  overflow: hidden;
+  margin: 0;
+  color: #f2f0f2;
+  font-size: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-page .attack-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+}
+
+.player-page .attack-stat {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  padding: 4px 5px;
+  background: #181b23;
+}
+
+.player-page .attack-stat-label {
+  color: #9297a8;
+  font-size: 8px;
+  letter-spacing: 0.4px;
+}
+
+.player-page .attack-stat-value {
+  overflow: hidden;
+  color: #f2f0f2;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-page .attack-test-label {
+  color: #9297a8;
+  font-size: 10px;
+}
+
+.player-page .attack-roll {
+  min-height: 26px;
+  gap: 5px;
+  padding: 0 8px;
+  border: 1px solid #703349;
+  border-radius: 3px;
+  background: #2d1822;
+  color: #ff6a89;
+  font-size: 11px;
+}
+
+.player-page .attack-roll img {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.player-page .roll-history-panel {
+  min-height: 191px;
+  padding: 12px;
+  border-top: 1px solid #272b36;
+}
+
+.player-page .roll-history-index .eyebrow:last-child {
+  color: #9297a8;
+  font-size: 9px;
+  letter-spacing: 0.65px;
+}
+
+.player-page .roll-history-panel h2 {
+  margin: 17px 0 10px;
+  color: #f2f0f2;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+}
+
+.player-page .roll-history-rule {
+  height: 1px;
+  background: #272b36;
+}
+
+.player-page .roll-history-empty {
+  margin: 11px 0 0;
+  color: #858999;
+  font-size: 10px;
+}
+
+.player-page .player-footer {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 max(16px, calc((100vw - 1440px) / 2 + 32px));
+  border-top: 1px solid #252936;
+  color: #858999;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.player-page .webhook-dialog {
+  border-color: #272b36;
+  border-radius: 3px;
+  background: #12141a;
+}
+
+.player-page .webhook-dialog::backdrop {
+  background: rgb(5 6 10 / 78%);
+  backdrop-filter: blur(3px);
+}
+
+@media (max-width: 1180px) {
+  .player-page .workspace {
+    grid-template-columns: minmax(260px, 0.75fr) minmax(0, 1.6fr);
+  }
+
+  .player-page .details-panel {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 920px) {
+  .player-page .player-topbar {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding-block: 9px;
+  }
+
+  .player-page .topbar-actions {
+    display: grid;
+    flex: 1 0 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .player-page .topbar-actions > details,
+  .player-page .topbar-actions > .button {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .player-page .topbar-actions .button,
+  .player-page .topbar-actions .sheet-menu > summary {
+    justify-content: center;
+  }
+
+  .player-page .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .player-page .sheet-sidebar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .player-page .agent-panel {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+
+  .player-page .skills-panel {
+    grid-column: 1;
+  }
+
+  .player-page .details-panel {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 760px) {
+  .player-page .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px 16px 16px;
+  }
+
+  .player-page .sheet-sidebar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .player-page .agent-panel {
+    grid-row: auto;
+  }
+
+  .player-page .dossier-seal > img {
+    display: none;
+  }
+
+  .player-page .dossier-copy h1 {
+    font-size: clamp(34px, 7vw, 48px);
+  }
+
+  .player-page .skills-panel,
+  .player-page .details-panel {
+    grid-column: 1;
+  }
+
+  .player-page .skills-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .player-page .skills-panel-heading {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .player-page .skills-reference {
+    display: none;
+  }
+
+  .player-page .skills-legend {
+    justify-content: flex-start;
+  }
+
+  .player-page .player-footer {
+    padding-inline: 16px;
+    font-size: 8px;
+  }
+}
+
+@media (max-width: 680px) {
+  .player-page .player-topbar {
+    position: static;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .player-page .topbar-identity {
+    width: 100%;
+  }
+
+  .player-page .active-sheet-summary {
+    font-size: 9px;
+  }
+
+  .player-page .active-sheet-summary::before {
+    margin-right: 6px;
+  }
+
+  .player-page .topbar-actions .button,
+  .player-page .topbar-actions .sheet-menu > summary {
+    min-height: 32px;
+    gap: 5px;
+    padding-inline: 5px;
+    font-size: 9px;
+  }
+
+  .player-page .webhook-status-group,
+  .player-page .sync-status-group {
+    display: none;
+  }
+
+  .player-page .dossier-cover {
+    min-height: 112px;
+    padding: 16px;
+  }
+
+  .player-page .dossier-copy h1 {
+    font-size: clamp(30px, 9vw, 40px);
+    letter-spacing: -1.5px;
+  }
+
+  .player-page .dossier-eyebrow,
+  .player-page .dossier-reference {
+    font-size: 8px;
+  }
+
+  .player-page .dossier-seal {
+    gap: 0;
+  }
+
+  .player-page .dossier-seal > img {
+    display: none;
+  }
+
+  .player-page .dossier-classification span,
+  .player-page .dossier-classification p {
+    font-size: 8px;
+  }
+
+  .player-page .dossier-classification span {
+    padding: 4px 6px;
+  }
+
+  .player-page .agent-profile {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+
+  .player-page .portrait-frame {
+    width: 76px;
+    height: 94px;
+  }
+
+  .player-page .agent-profile-copy h2 {
+    font-size: 21px;
+  }
+
+  .player-page .details-panel .tab-button {
+    padding-inline: 5px;
+    font-size: 9px;
+  }
+
+  .player-page .skills-table {
+    display: block;
+    table-layout: auto;
+  }
+
+  .player-page .skills-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .player-page .skills-table tbody {
+    display: grid;
+    gap: 4px;
+  }
+
+  .player-page .skills-table tbody .skill-row {
+    display: grid;
+    grid-template-areas:
+      "name attribute roll"
+      "training training total"
+      "other other total";
+    grid-template-columns: minmax(0, 1fr) minmax(74px, 0.8fr) 44px;
+    align-items: center;
+    gap: 2px 6px;
+    padding: 6px;
+    border: 1px solid #272b36;
+    border-radius: 3px;
+    background: #0f1117;
+  }
+
+  .player-page .skills-table tbody th,
+  .player-page .skills-table tbody td {
+    padding: 3px 2px;
+    border: 0;
+  }
+
+  .player-page .skill-name-cell {
+    grid-area: name;
+  }
+
+  .player-page .skill-attribute {
+    grid-area: attribute;
+  }
+
+  .player-page .skill-training-cell {
+    display: grid;
+    grid-area: training;
+    grid-template-columns: 56px minmax(0, 1fr);
+    align-items: center;
+    gap: 7px;
+  }
+
+  .player-page .skill-other-cell {
+    display: grid;
+    grid-area: other;
+    grid-template-columns: 56px minmax(0, 1fr);
+    align-items: center;
+    gap: 7px;
+  }
+
+  .player-page .skill-total-cell {
+    grid-area: total;
+  }
+
+  .player-page .skill-roll-cell {
+    grid-area: roll;
+  }
+}
+
 @media (max-width: 1500px) {
   .topbar {
     flex-wrap: wrap;

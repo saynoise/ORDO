@@ -3,28 +3,40 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#0b0d12">
+    <meta name="theme-color" content="#101116">
     <meta
       name="description"
       content="Ficha digital de agente de Ordem Paranormal RPG."
     >
     <title>ORDO // Ficha do agente</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    >
     <link rel="stylesheet" href="css/style.css">
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
     <script type="module" src="js/ui-player.js"></script>
   </head>
-  <body>
+  <body class="player-page">
     <header class="topbar player-topbar">
       <div class="topbar-identity">
         <a class="brand" href="index.html" aria-label="ORDO, ficha do agente">
-          <span class="brand-mark" aria-hidden="true">O</span>
+          <span class="brand-mark" aria-hidden="true">
+            <img src="assets/figma/ordo-mark.svg" alt="">
+          </span>
           <span class="brand-copy"><strong>ORDO</strong></span>
         </a>
         <p id="active-sheet-summary" class="active-sheet-summary" aria-live="polite">Agente · Combatente · NEX 5%</p>
       </div>
       <div class="topbar-actions">
         <details id="sheet-menu" class="sheet-menu">
-          <summary class="button button-subtle sheet-menu-toggle">Fichas <span aria-hidden="true">⌄</span></summary>
+          <summary class="button button-subtle sheet-menu-toggle">
+            <img class="button-icon" src="assets/figma/sheets.svg" alt="">
+            <span>Fichas</span>
+            <span aria-hidden="true">⌄</span>
+          </summary>
           <div class="sheet-menu-panel">
             <label class="field">
               <span>Ficha ativa</span>
@@ -38,16 +50,28 @@
           </div>
         </details>
         <button id="webhook-open" class="button button-subtle" type="button">
+          <img class="button-icon" src="assets/figma/discord.svg" alt="">
           <span class="button-indicator" aria-hidden="true"></span>
-          Webhook Discord
-          <span id="webhook-status" class="webhook-status">Não configurado</span>
+          <span>Discord</span>
+          <span class="webhook-status-group">
+            <span class="status-prefix">WEBHOOK · </span>
+            <span id="webhook-status" class="webhook-status">Não configurado</span>
+          </span>
         </button>
         <button id="sync-open" class="button button-subtle" type="button">
-          Conectar ao Mestre
-          <span id="sync-status" class="sync-status">Desconectado</span>
+          <img class="button-icon" src="assets/figma/master.svg" alt="">
+          <span>Mestre</span>
+          <span class="sync-status-group">
+            <span class="status-prefix">P2P · </span>
+            <span id="sync-status" class="sync-status">Desconectado</span>
+          </span>
         </button>
         <details id="json-menu" class="sheet-menu json-menu">
-          <summary class="button button-subtle json-menu-toggle">Exportar / Importar JSON <span aria-hidden="true">⌄</span></summary>
+          <summary class="button button-subtle json-menu-toggle">
+            <img class="button-icon" src="assets/figma/json.svg" alt="">
+            <span>JSON</span>
+            <span aria-hidden="true">⌄</span>
+          </summary>
           <div class="sheet-menu-panel json-menu-panel">
             <button id="export-json" class="button button-subtle" type="button">Exportar JSON</button>
             <button id="import-json" class="button button-subtle" type="button">Importar JSON</button>
@@ -57,23 +81,45 @@
       </div>
     </header>
 
+    <section class="dossier-cover" aria-label="Identificação do dossiê">
+      <div class="dossier-copy">
+        <p class="dossier-eyebrow">▰ ORDO REALITAS / ARQUIVO DE CAMPO</p>
+        <h1>Dossiê do agente</h1>
+        <p class="dossier-reference">REGISTRO OR–024 / ORDEM PARANORMAL</p>
+      </div>
+      <div class="dossier-seal">
+        <div class="dossier-classification">
+          <span>ACESSO RESTRITO</span>
+          <p>CASO 04 / A NÉVOA</p>
+        </div>
+        <img src="assets/figma/dossier-radar.svg" alt="" aria-hidden="true">
+      </div>
+    </section>
+
     <main class="workspace">
       <aside class="sheet-sidebar" aria-label="Resumo da ficha">
-        <section class="panel">
+        <section class="panel agent-panel" aria-label="Identidade e atributos do agente">
+          <div class="agent-card-index">
+            <p class="eyebrow">01 // AGENTE</p>
+            <span class="agent-case-code">OR–024</span>
+          </div>
           <div class="agent-profile">
             <div class="portrait-frame">
               <div id="photo-placeholder" class="photo-placeholder" aria-hidden="true">OR</div>
               <img id="agent-photo" class="agent-photo" alt="Foto do personagem" hidden>
+              <img class="portrait-reticle" src="assets/figma/portrait-reticle.svg" alt="" aria-hidden="true">
               <button id="photo-change" class="photo-change" type="button" aria-label="Adicionar ou trocar foto">Foto +</button>
             </div>
             <div class="agent-profile-copy">
               <div class="section-heading">
                 <div>
-                  <p class="eyebrow">01 // ATRIBUTOS</p>
-                  <h1 id="agent-heading">Agente</h1>
+                  <h2 id="agent-heading">Agente</h2>
+                  <div class="agent-class-line">
+                    <span id="agent-class-summary">Combatente</span>
+                    <span id="agent-nex-summary" class="agent-nex-chip">NEX 5%</span>
+                  </div>
                 </div>
                 <div class="attribute-heading-actions">
-                  <span class="status-chip"><span class="status-dot"></span> LOCAL</span>
                   <button
                     id="agent-edit-open"
                     class="button button-subtle attribute-edit-button"
@@ -87,6 +133,17 @@
               <button id="photo-remove" class="photo-remove" type="button" hidden>Remover foto</button>
             </div>
             <input id="photo-file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif">
+          </div>
+          <div class="agent-meta" aria-label="Dados do agente">
+            <div><span>TRILHA</span><output id="agent-path-summary">—</output></div>
+            <div><span>ORIGEM</span><output id="agent-origin-summary">—</output></div>
+            <div><span>JOGADOR</span><output id="player-name-summary">—</output></div>
+            <div><span>CAMPANHA</span><output id="campaign-name-summary">—</output></div>
+          </div>
+          <div class="agent-divider" aria-hidden="true"></div>
+          <div class="agent-attributes-heading">
+            <p class="eyebrow">ATRIBUTOS</p>
+            <span>CLIQUE PARA ROLAR</span>
           </div>
           <div class="attribute-controls-row">
             <div class="field field-nex attribute-nex-field">
@@ -111,14 +168,14 @@
           <div id="attributes-grid" class="attributes-grid"></div>
         </section>
 
-        <section class="panel">
+        <section class="panel vital-panel" aria-label="Recursos do agente">
           <div class="section-heading section-heading-compact">
             <div>
-              <p class="eyebrow">02 // CONDIÇÃO</p>
+              <p class="eyebrow">02 // RECURSOS</p>
               <h2>Recursos</h2>
             </div>
             <div class="resource-heading-actions">
-              <span class="eyebrow">ATUAL / MÁX.</span>
+              <span class="eyebrow">CONDIÇÃO</span>
               <button
                 id="vital-bonus-toggle"
                 class="button button-subtle vital-bonus-toggle"
@@ -145,13 +202,13 @@
           <div id="vitals-list" class="vitals-list"></div>
         </section>
 
-        <section class="panel">
+        <section class="panel derived-panel">
           <div class="section-heading section-heading-compact">
             <div>
               <p class="eyebrow">03 // DERIVADOS</p>
               <h2>Prontidão</h2>
             </div>
-            <span class="status-chip status-chip-alert">ATIVO</span>
+            <span class="agent-case-code">PRONTIDÃO</span>
           </div>
           <div id="derived-stats" class="derived-grid"></div>
         </section>
@@ -160,19 +217,23 @@
       <section class="skills-panel panel" aria-label="Perícias do agente">
         <div class="skills-panel-inner">
           <div class="skills-panel-heading">
-            <div>
-              <p class="eyebrow">TESTES // PERÍCIAS</p>
-              <h2>Competências <span class="skill-count">28</span></h2>
+            <div class="skills-index">
+              <p class="eyebrow">04 // COMPETÊNCIAS</p>
             </div>
-            <label class="skill-search">
-              <span class="visually-hidden">Buscar perícia</span>
-              <input id="skill-search" type="search" placeholder="Buscar perícia…">
-            </label>
+            <p class="skills-reference">REFERÊNCIA DE CAMPO</p>
+            <div class="skills-heading-title">
+              <h2>Perícias <span class="skill-count">28</span></h2>
+            </div>
+            <div class="skills-legend">
+              <span><i class="legend-dot legend-trained"></i> Treinada</span>
+              <span><i class="legend-dot legend-required"></i> Exige treino</span>
+            </div>
           </div>
-          <div class="skills-legend">
-            <span><i class="legend-dot legend-trained"></i> Treinada</span>
-            <span><i class="legend-dot legend-required"></i> Exige treino</span>
-          </div>
+          <label class="skill-search">
+            <span class="visually-hidden">Buscar perícia</span>
+            <span class="skill-search-icon" aria-hidden="true"></span>
+            <input id="skill-search" type="search" placeholder="Buscar perícia...">
+          </label>
           <div id="skills-list" class="skills-grid">
             <table class="skills-table">
               <caption class="visually-hidden">Perícias de Acrobacia a Intuição</caption>
@@ -216,22 +277,24 @@
         </nav>
 
         <section id="panel-combat" class="tab-panel" role="tabpanel" aria-labelledby="tab-combat" data-panel="combat">
-          <div class="content-heading">
-            <div>
-              <p class="eyebrow">PROTOCOLO // CONFRONTO</p>
-              <h2>Combate</h2>
-              <p class="section-description">Crie ataques, escolha o atributo do teste e configure os dados de dano.</p>
+          <div class="combat-toolbar">
+            <div class="content-heading">
+              <div>
+                <p class="eyebrow">05 // OPERAÇÕES</p>
+                <h2>Combate</h2>
+              </div>
             </div>
+            <span id="attack-count" class="attack-count">00 ATAQUES</span>
+            <button
+              class="button button-subtle creation-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="attack-form"
+              data-create-toggle
+              data-open-label="Novo ataque +"
+              data-close-label="Fechar formulário"
+            >+ Novo ataque</button>
           </div>
-          <button
-            class="button button-subtle creation-toggle"
-            type="button"
-            aria-expanded="false"
-            aria-controls="attack-form"
-            data-create-toggle
-            data-open-label="Novo ataque +"
-            data-close-label="Fechar formulário"
-          >Novo ataque +</button>
           <form id="attack-form" class="attack-form creation-form" data-creation-form hidden>
             <label class="field attack-name">
               <span>Nome do ataque</span>
@@ -256,10 +319,6 @@
             <button class="button button-primary" type="submit">Criar ataque</button>
           </form>
           <div id="attacks-list" class="attack-list"></div>
-          <div class="notice-card">
-            <span class="notice-mark" aria-hidden="true">!</span>
-            <p>O atributo define a quantidade de d20 no teste. O dado configurado é rolado para o dano.</p>
-          </div>
         </section>
 
         <section id="panel-rituals" class="tab-panel" role="tabpanel" aria-labelledby="tab-rituals" data-panel="rituals" hidden>
@@ -392,8 +451,22 @@
           </div>
           <div id="inventory-list" class="entry-list"></div>
         </section>
+        <section class="roll-history-panel" aria-label="Registro de rolagens">
+          <div class="roll-history-index">
+            <p class="eyebrow">06 // REGISTRO</p>
+            <p class="eyebrow">SESSÃO ATUAL</p>
+          </div>
+          <h2>Últimas rolagens</h2>
+          <div class="roll-history-rule" aria-hidden="true"></div>
+          <p class="roll-history-empty" role="status">Nenhuma rolagem nesta sessão.</p>
+        </section>
       </section>
     </main>
+
+    <footer class="player-footer">
+      <span>⟐ ORDO REALITAS / TERMINAL DE CAMPO</span>
+      <span>DOC. OR–024 / USO INTERNO</span>
+    </footer>
 
     <dialog id="agent-edit-dialog" class="webhook-dialog agent-edit-dialog">
       <form id="agent-edit-form">

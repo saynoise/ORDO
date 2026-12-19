@@ -1,6 +1,6 @@
 # ORDO — Ficha digital de agente
 
-**Versão atual: 1.10.3**
+**Versão atual: 1.10.4**
 
 Ficha web estática para organizar personagens de **Ordem Paranormal RPG**. O projeto usa HTML, CSS e JavaScript nativo, sem etapa de build ou servidor de aplicação.
 
@@ -12,6 +12,7 @@ Ficha web estática para organizar personagens de **Ordem Paranormal RPG**. O pr
 - Múltiplas fichas locais com alternância, criação, duplicação, exclusão protegida e migração automática do formato anterior.
 - Registro do nome do jogador, origem do agente e nome da campanha.
 - Cabeçalho compacto com resumo da ficha ativa e edição dos dados do agente em modal.
+- Identificação do agente, classe, NEX, trilha, origem, jogador e campanha reunidos no cartão de perfil.
 - Atributos editáveis com bloqueio e rolagem direta ao clicar quando bloqueados.
 - Acompanhamento de PV, PE e SAN, com resumo de defesa, bloqueio, esquiva e outros valores derivados.
 - Cálculo automático dos máximos de PV, PE e SAN por classe, NEX e atributos, com bônus extras configuráveis.
@@ -19,7 +20,7 @@ Ficha web estática para organizar personagens de **Ordem Paranormal RPG**. O pr
 - Edição manual dos máximos de PV, PE e SAN.
 - Nome do agente exibido no painel de atributos.
 - Perícias em tabela compacta, com busca, treinamento destacado, bônus adicionais e rolagens pelo nome ou pelo botão.
-- Abas de combate, habilidades, rituais e inventário em um painel lateral.
+- Abas de combate, habilidades, rituais e inventário em um painel de ação.
 - Formulários de criação nessas abas recolhidos até o jogador solicitar sua abertura.
 - Criação de ataques com atributo de teste, bônus e dados de dano configuráveis.
 - Cadastro de habilidades com título e descrição.
@@ -30,7 +31,8 @@ Ficha web estática para organizar personagens de **Ordem Paranormal RPG**. O pr
 - Envio opcional das rolagens para um webhook do Discord.
 - Sincronização P2P opcional em tempo real com o Painel do Mestre, usando PeerJS/WebRTC.
 - Painel do Mestre com cards de agentes, condições, recursos, defesas, inspeção de ficha e log de rolagens.
-- Layout responsivo com tema escuro.
+- Interface responsiva com capa de dossiê e grade de três colunas em telas amplas.
+- Tema escuro com tipografia Inter, Space Grotesk e JetBrains Mono e recursos gráficos locais.
 
 ## Acessar no GitHub Pages
 
@@ -68,7 +70,7 @@ A URL do webhook do Discord é mantida apenas durante a sessão da página e nã
 ## Estrutura do projeto
 
 - `index.html`: interface da ficha.
-- `css/style.css`: estilos e comportamento responsivo.
+- `css/style.css`: tema, estilos e comportamento responsivo das interfaces.
 - `js/data.js`: catálogos de atributos, perícias, classes e graus de treinamento.
 - `js/state.js`: múltiplas fichas, persistência local com migração e importação/exportação JSON.
 - `js/rules.js`: cálculos de perícias, recursos máximos, defesa, bloqueio, esquiva, deslocamento, carga e limite de PE por turno.
@@ -78,6 +80,7 @@ A URL do webhook do Discord é mantida apenas durante a sessão da página e nã
 - `js/ui-player.js`: renderização da interface e interação com o jogador.
 - `js/ui-gm.js`: painel, cards de agentes e log de rolagens do Mestre.
 - `mestre.html`: interface do Painel do Mestre.
+- `assets/figma/`: ícones, ilustração e retrato usados pela interface do jogador.
 
 ## Versionamento
 
