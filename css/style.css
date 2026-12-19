@@ -125,7 +125,8 @@ a:focus-visible {
 .agent-controls {
   display: grid;
   flex: 1 1 auto;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  align-items: end;
   gap: 8px;
   min-width: 0;
 }
@@ -2280,7 +2281,6 @@ progress::-moz-progress-bar {
   .agent-controls {
     order: 2;
     flex: 1 0 100%;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .topbar-actions {
