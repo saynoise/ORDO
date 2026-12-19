@@ -14,53 +14,14 @@
     <script type="module" src="js/ui-player.js"></script>
   </head>
   <body>
-    <header class="topbar">
-      <a class="brand" href="index.html" aria-label="ORDO, ficha do agente">
-        <span class="brand-mark" aria-hidden="true">O</span>
-        <span class="brand-copy">
-          <strong>ORDO</strong>
-          <span>REALITAS // AGENTE</span>
-        </span>
-      </a>
-
-      <div class="agent-controls">
-        <label class="field field-agent">
-          <span>Nome do agente</span>
-          <input id="agent-name" name="agentName" type="text" maxlength="80" placeholder="Identificação">
-        </label>
-        <label class="field">
-          <span>Classe</span>
-          <select id="agent-class" name="classId"></select>
-        </label>
-        <label class="field field-path">
-          <span>Trilha</span>
-          <input id="agent-path" name="path" type="text" maxlength="80" placeholder="Não definida">
-        </label>
-        <div class="field field-nex">
-          <label class="field-label" for="agent-nex">NEX</label>
-          <span class="input-suffix nex-input">
-            <input id="agent-nex" name="nex" type="number" min="5" max="99" step="1" inputmode="numeric" aria-label="NEX" title="Use as setas para alterar em passos de 5 ou digite um valor exato.">
-            <span>%</span>
-            <span class="nex-stepper">
-              <button id="nex-increment" type="button" aria-label="Aumentar NEX em 5">▲</button>
-              <button id="nex-decrement" type="button" aria-label="Diminuir NEX em 5">▼</button>
-            </span>
-          </span>
-        </div>
-        <label class="field">
-          <span>Nome do jogador</span>
-          <input id="player-name" name="playerName" type="text" maxlength="80" placeholder="Jogador">
-        </label>
-        <label class="field">
-          <span>Origem</span>
-          <input id="agent-origin" name="origin" type="text" maxlength="80" placeholder="Origem do agente">
-        </label>
-        <label class="field field-campaign">
-          <span>Nome da campanha</span>
-          <input id="campaign-name" name="campaignName" type="text" maxlength="100" placeholder="Campanha">
-        </label>
+    <header class="topbar player-topbar">
+      <div class="topbar-identity">
+        <a class="brand" href="index.html" aria-label="ORDO, ficha do agente">
+          <span class="brand-mark" aria-hidden="true">O</span>
+          <span class="brand-copy"><strong>ORDO</strong></span>
+        </a>
+        <p id="active-sheet-summary" class="active-sheet-summary" aria-live="polite">Agente · Combatente · NEX 5%</p>
       </div>
-
       <div class="topbar-actions">
         <details id="sheet-menu" class="sheet-menu">
           <summary class="button button-subtle sheet-menu-toggle">Fichas <span aria-hidden="true">⌄</span></summary>
@@ -85,8 +46,13 @@
           Conectar ao Mestre
           <span id="sync-status" class="sync-status">Desconectado</span>
         </button>
-        <button id="export-json" class="button button-subtle" type="button">Exportar JSON</button>
-        <button id="import-json" class="button button-primary" type="button">Importar JSON</button>
+        <details id="json-menu" class="sheet-menu json-menu">
+          <summary class="button button-subtle json-menu-toggle">Exportar / Importar JSON <span aria-hidden="true">⌄</span></summary>
+          <div class="sheet-menu-panel json-menu-panel">
+            <button id="export-json" class="button button-subtle" type="button">Exportar JSON</button>
+            <button id="import-json" class="button button-subtle" type="button">Importar JSON</button>
+          </div>
+        </details>
         <input id="import-file" class="visually-hidden" type="file" accept="application/json,.json">
       </div>
     </header>
@@ -109,17 +75,38 @@
                 <div class="attribute-heading-actions">
                   <span class="status-chip"><span class="status-dot"></span> LOCAL</span>
                   <button
-                    id="attributes-toggle"
+                    id="agent-edit-open"
                     class="button button-subtle attribute-edit-button"
                     type="button"
-                    aria-label="Editar atributos"
-                    aria-pressed="false"
+                    aria-label="Editar dados do agente"
+                    aria-haspopup="dialog"
+                    aria-controls="agent-edit-dialog"
                   >Editar</button>
                 </div>
               </div>
               <button id="photo-remove" class="photo-remove" type="button" hidden>Remover foto</button>
             </div>
             <input id="photo-file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif">
+          </div>
+          <div class="attribute-controls-row">
+            <div class="field field-nex attribute-nex-field">
+              <label class="field-label" for="agent-nex">NEX</label>
+              <span class="input-suffix nex-input">
+                <input id="agent-nex" name="nex" type="number" min="5" max="99" step="1" inputmode="numeric" aria-label="NEX" title="Use as setas para alterar em passos de 5 ou digite um valor exato.">
+                <span>%</span>
+                <span class="nex-stepper">
+                  <button id="nex-increment" type="button" aria-label="Aumentar NEX em 5">▲</button>
+                  <button id="nex-decrement" type="button" aria-label="Diminuir NEX em 5">▼</button>
+                </span>
+              </span>
+            </div>
+            <button
+              id="attributes-toggle"
+              class="button button-subtle attribute-edit-button"
+              type="button"
+              aria-label="Editar atributos"
+              aria-pressed="false"
+            >Editar atributos</button>
           </div>
           <div id="attributes-grid" class="attributes-grid"></div>
         </section>
@@ -236,7 +223,6 @@
               <p class="section-description">Crie ataques, escolha o atributo do teste e configure os dados de dano.</p>
             </div>
           </div>
-          <div id="combat-stats" class="combat-stats"></div>
           <button
             class="button button-subtle creation-toggle"
             type="button"
@@ -408,6 +394,47 @@
         </section>
       </section>
     </main>
+
+    <dialog id="agent-edit-dialog" class="webhook-dialog agent-edit-dialog">
+      <form id="agent-edit-form">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">AGENTE // IDENTIFICAÇÃO</p>
+            <h2>Editar agente</h2>
+          </div>
+          <button id="agent-edit-close" class="icon-button" type="button" aria-label="Fechar">×</button>
+        </div>
+        <div class="agent-edit-fields">
+          <label class="field field-agent">
+            <span>Nome do agente</span>
+            <input id="agent-name" name="agentName" type="text" maxlength="80" placeholder="Identificação">
+          </label>
+          <label class="field">
+            <span>Classe</span>
+            <select id="agent-class" name="classId"></select>
+          </label>
+          <label class="field field-path">
+            <span>Trilha</span>
+            <input id="agent-path" name="path" type="text" maxlength="80" placeholder="Não definida">
+          </label>
+          <label class="field">
+            <span>Nome do jogador</span>
+            <input id="player-name" name="playerName" type="text" maxlength="80" placeholder="Jogador">
+          </label>
+          <label class="field">
+            <span>Origem</span>
+            <input id="agent-origin" name="origin" type="text" maxlength="80" placeholder="Origem do agente">
+          </label>
+          <label class="field field-campaign">
+            <span>Nome da campanha</span>
+            <input id="campaign-name" name="campaignName" type="text" maxlength="100" placeholder="Campanha">
+          </label>
+        </div>
+        <div class="dialog-actions">
+          <button class="button button-subtle" type="submit">Concluído</button>
+        </div>
+      </form>
+    </dialog>
 
     <dialog id="webhook-dialog" class="webhook-dialog">
       <form id="webhook-form">

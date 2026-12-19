@@ -100,12 +100,13 @@ const skillsList = document.querySelector("#skills-list");
 const skillSearch = document.querySelector("#skill-search");
 const skillSearchEmpty = document.querySelector("#skill-search-empty");
 const derivedStats = document.querySelector("#derived-stats");
-const combatStats = document.querySelector("#combat-stats");
 const attacksList = document.querySelector("#attacks-list");
 const abilitiesList = document.querySelector("#abilities-list");
 const inventoryList = document.querySelector("#inventory-list");
 const ritualsList = document.querySelector("#rituals-list");
 const importFile = document.querySelector("#import-file");
+const agentEditDialog = document.querySelector("#agent-edit-dialog");
+const agentEditForm = document.querySelector("#agent-edit-form");
 const webhookDialog = document.querySelector("#webhook-dialog");
 const webhookForm = document.querySelector("#webhook-form");
 const webhookInput = document.querySelector("#webhook-url");
@@ -746,8 +747,8 @@ function buildStaticControls() {
   buildRitualControls();
 }
 
-function createStatCard(label, value, unit = "", className = "derived-stat") {
-  const card = createElement("div", className);
+function createStatCard(label, value, unit = "") {
+  const card = createElement("div", "derived-stat");
   card.append(
     createElement("span", "stat-label", label),
     createElement("strong", "stat-value", String(value)),
@@ -797,11 +798,6 @@ function renderDerivedValues(sheet) {
   derivedStats.replaceChildren(
     ...stats.map(({ label, value, unit }) =>
       createStatCard(label, value, unit),
-    ),
-  );
-  combatStats.replaceChildren(
-    ...stats.map(({ label, value, unit }) =>
-      createStatCard(label, value, unit, "combat-stat"),
     ),
   );
 }
@@ -982,7 +978,7 @@ function renderAttacks(attacks) {
 
 function updateAttributeEditMode() {
   const label = attributesEditing ? "Bloquear atributos" : "Editar atributos";
-  attributesToggle.textContent = attributesEditing ? "Bloquear" : "Editar";
+  attributesToggle.textContent = label;
   attributesToggle.classList.toggle("is-editing", attributesEditing);
   attributesToggle.setAttribute("aria-label", label);
   attributesToggle.setAttribute("aria-pressed", String(attributesEditing));
@@ -1021,6 +1017,10 @@ function renderSheetSwitcher() {
 
 function render(sheet = getState()) {
   renderSheetSwitcher();
+  const agentClass = CLASSES.find((entry) => entry.id === sheet.classId)?.nome ??
+    "Classe desconhecida";
+  document.querySelector("#active-sheet-summary").textContent =
+    `${sheet.agentName.trim() || "Agente"} • ${agentClass} • NEX ${sheet.nex}%`;
   document.querySelector("#agent-name").value = sheet.agentName;
   document.querySelector("#agent-heading").textContent =
     sheet.agentName.trim() || "Agente";
@@ -1443,6 +1443,20 @@ function readBlobAsDataUrl(blob) {
       reject(reader.error ?? new Error("Não foi possível ler a foto comprimida."));
     }, { once: true });
     reader.readAsDataURL(blob);
+  });
+}
+
+function bindAgentEditDialog() {
+  document.querySelector("#agent-edit-open").addEventListener("click", () => {
+    agentEditDialog.showModal();
+    document.querySelector("#agent-name").focus();
+  });
+  document.querySelector("#agent-edit-close").addEventListener("click", () => {
+    agentEditDialog.close();
+  });
+  agentEditForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    agentEditDialog.close();
   });
 }
 
@@ -1939,6 +1953,7 @@ function bindSheetControls() {
 
 function bindJsonActions() {
   document.querySelector("#export-json").addEventListener("click", () => {
+    document.querySelector("#json-menu").open = false;
     try {
       const blob = new Blob([exportState()], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -1956,6 +1971,7 @@ function bindJsonActions() {
   });
 
   document.querySelector("#import-json").addEventListener("click", () => {
+    document.querySelector("#json-menu").open = false;
     importFile.click();
   });
 
@@ -2076,6 +2092,7 @@ function initialize() {
   const normalized = getState();
   buildStaticControls();
   bindAgentControls();
+  bindAgentEditDialog();
   bindPhotoControls();
   bindVitals();
   bindSkills();

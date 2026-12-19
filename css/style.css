@@ -122,21 +122,85 @@ a:focus-visible {
   letter-spacing: 0.14em;
 }
 
-.agent-controls {
-  display: grid;
+.topbar-identity {
+  display: flex;
   flex: 1 1 auto;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
-  align-items: end;
-  gap: 8px;
+  align-items: center;
+  gap: 16px;
   min-width: 0;
 }
 
-.field-agent {
+.player-topbar {
+  min-height: 64px;
+  justify-content: space-between;
+  gap: 20px;
+  padding-block: 8px;
+}
+
+.player-topbar .brand {
+  gap: 9px;
+}
+
+.active-sheet-summary {
+  overflow: hidden;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-topbar .topbar-actions {
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+.agent-edit-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 14px;
+  min-width: 0;
+  margin-top: 20px;
+}
+
+.agent-edit-fields .field-agent {
   grid-column: span 2;
 }
 
-.field-campaign {
-  min-width: 0;
+.json-menu-panel {
+  width: min(230px, calc(100vw - 24px));
+  gap: 6px;
+}
+
+.json-menu-panel .button {
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 34px;
+}
+
+.agent-edit-dialog {
+  width: min(680px, calc(100% - 32px));
+}
+
+.attribute-controls-row {
+  display: flex;
+  align-items: end;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.attribute-nex-field {
+  width: min(145px, 54%);
+  margin-right: auto;
+}
+
+.attribute-controls-row .attribute-edit-button {
+  min-height: 26px;
+  font-size: 9px;
 }
 
 .field {
@@ -614,10 +678,29 @@ a:focus-visible {
   cursor: pointer;
   font-size: 8px;
   font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity 160ms ease, transform 160ms ease, border-color 140ms ease;
+}
+
+.portrait-frame:hover .photo-change,
+.portrait-frame:focus-within .photo-change {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
 }
 
 .photo-change:hover {
   border-color: var(--red);
+}
+
+@media (hover: none) {
+  .photo-change {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
 }
 
 .agent-profile-copy {
@@ -821,8 +904,7 @@ progress::-moz-progress-bar {
   margin-top: 15px;
 }
 
-.derived-stat,
-.combat-stat {
+.derived-stat {
   min-width: 0;
   padding: 11px;
   border: 1px solid var(--line);
@@ -1440,22 +1522,8 @@ progress::-moz-progress-bar {
   cursor: not-allowed;
 }
 
-.combat-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-}
-
 #panel-combat .creation-toggle {
   margin-top: 7px;
-}
-
-.combat-stat {
-  padding: 11px;
-}
-
-.combat-stat .stat-value {
-  font-size: 20px;
 }
 
 .attack-form {
@@ -2278,11 +2346,6 @@ progress::-moz-progress-bar {
     margin-left: auto;
   }
 
-  .agent-controls {
-    order: 2;
-    flex: 1 0 100%;
-  }
-
   .topbar-actions {
     order: 1;
     margin-left: auto;
@@ -2296,11 +2359,6 @@ progress::-moz-progress-bar {
 
   .gm-roll-log {
     max-height: 360px;
-  }
-
-  .agent-controls {
-    order: 2;
-    flex-basis: 100%;
   }
 
   .topbar-actions {
@@ -2509,8 +2567,12 @@ progress::-moz-progress-bar {
     padding: 14px 16px;
   }
 
-  .brand {
+  .topbar > .brand {
     flex: 1 0 100%;
+  }
+
+  .player-topbar .topbar-identity {
+    width: 100%;
   }
 
   .topbar-actions {
@@ -2564,14 +2626,12 @@ progress::-moz-progress-bar {
     font-size: 10px;
   }
 
-  .agent-controls {
-    flex-basis: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .agent-edit-fields {
+    grid-template-columns: 1fr;
   }
 
-  .field-nex,
-  .field-campaign {
-    grid-column: span 2;
+  .agent-edit-fields .field-agent {
+    grid-column: auto;
   }
 
   .workspace {
@@ -2631,10 +2691,6 @@ progress::-moz-progress-bar {
   .portrait-frame {
     width: 66px;
     height: 66px;
-  }
-
-  .combat-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .entry-form {
