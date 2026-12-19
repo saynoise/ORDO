@@ -10,6 +10,7 @@
     >
     <title>ORDO // Ficha do agente</title>
     <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
     <script type="module" src="js/ui-player.js"></script>
   </head>
   <body>
@@ -79,6 +80,10 @@
           <span class="button-indicator" aria-hidden="true"></span>
           Webhook Discord
           <span id="webhook-status" class="webhook-status">Não configurado</span>
+        </button>
+        <button id="sync-open" class="button button-subtle" type="button">
+          Conectar ao Mestre
+          <span id="sync-status" class="sync-status">Desconectado</span>
         </button>
         <button id="export-json" class="button button-subtle" type="button">Exportar JSON</button>
         <button id="import-json" class="button button-primary" type="button">Importar JSON</button>
@@ -422,6 +427,29 @@
           <button id="webhook-clear" class="button button-subtle" type="button">Remover</button>
           <button id="webhook-cancel" class="button button-subtle" type="button">Cancelar</button>
           <button class="button button-primary" type="submit">Salvar nesta sessão</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="sync-dialog" class="webhook-dialog">
+      <form id="sync-form">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">SINCRONIZAÇÃO // WEBRTC</p>
+            <h2>Conectar ao Mestre</h2>
+          </div>
+          <button id="sync-close" class="icon-button" type="button" aria-label="Fechar">×</button>
+        </div>
+        <p class="section-description">Digite o código da sala exibido no Painel do Mestre. A ficha e as rolagens só são enviadas enquanto a conexão estiver ativa.</p>
+        <label class="field webhook-field">
+          <span>Código da sala</span>
+          <input id="sync-room-code" type="text" maxlength="80" autocomplete="off" autocapitalize="characters" spellcheck="false" required placeholder="Ex.: ORDO7K2P">
+        </label>
+        <p id="sync-dialog-status" class="sync-dialog-status" role="status">Desconectado</p>
+        <div class="dialog-actions">
+          <button id="sync-disconnect" class="button button-subtle" type="button" disabled>Desconectar</button>
+          <button id="sync-cancel" class="button button-subtle" type="button">Fechar</button>
+          <button id="sync-connect" class="button button-primary" type="submit">Conectar</button>
         </div>
       </form>
     </dialog>

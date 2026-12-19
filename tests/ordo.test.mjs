@@ -7,6 +7,7 @@ import {
   calculateStatusMaximos,
 } from "../js/rules.js";
 import { rollTest } from "../js/dice.js";
+import { connectToGM, generateRoomCode, initGM } from "../js/sync.js";
 
 const baseSheet = {
   classId: "combatente",
@@ -14,6 +15,60 @@ const baseSheet = {
   attributes: { VIG: 1, PRE: 1 },
   skills: {},
 };
+
+class FakeEmitter {
+  listeners = new Map();
+
+  on(eventName, listener) {
+    const listeners = this.listeners.get(eventName) ?? [];
+    listeners.push(listener);
+    this.listeners.set(eventName, listeners);
+  }
+
+  emit(eventName, value) {
+    for (const listener of this.listeners.get(eventName) ?? []) {
+      listener(value);
+    }
+  }
+}
+
+class FakeConnection extends FakeEmitter {
+  constructor(peerId) {
+    super();
+    this.peer = peerId;
+    this.open = false;
+    this.sent = [];
+  }
+
+  send(message) {
+    this.sent.push(message);
+  }
+
+  close() {
+    this.open = false;
+    this.emit("close");
+  }
+}
+
+class FakePeer extends FakeEmitter {
+  constructor(id = "") {
+    super();
+    this.id = id;
+    this.destroyed = false;
+    this.connection = null;
+  }
+
+  connect(roomCode, options) {
+    this.roomCode = roomCode;
+    this.connectionOptions = options;
+    this.connection = new FakeConnection("master");
+    return this.connection;
+  }
+
+  destroy() {
+    this.destroyed = true;
+  }
+}
 
 test("calcula PV, PE e SAN por classe e NEX", async (t) => {
   const expected = {
@@ -124,6 +179,111 @@ test("atributo zero rola dois dados, escolhe o menor e aplica o bônus", () => {
     total: 1,
     natural20: false,
   });
+});
+
+test("sync.js gera código de sala e recebe fichas, rolagens e desconexões", () => {
+  const peer = new FakePeer("ORDO1234");
+  const sheetUpdates = [];
+  const receivedRolls = [];
+  const statuses = [];
+  const session = initGM({
+    roomId: "ORDO1234",
+    peerFactory: (id) => {
+      assert.equal(id, "ORDO1234");
+      return peer;
+    },
+    onSheets: (sheets) => sheetUpdates.push(sheets),
+    onRoll: (roll) => receivedRolls.push(roll),
+    onStatus: (status) => statuses.push(status),
+  });
+
+  assert.match(generateRoomCode(), /^[A-HJ-NP-Z2-9]{8}$/);
+  peer.emit("open", "ORDO1234");
+  const connection = new FakeConnection("player-1");
+  peer.emit("connection", connection);
+  connection.open = true;
+  connection.emit("open");
+  connection.emit("data", {
+    type: "sheet:update",
+    sheetId: "sheet-1",
+    sheet: { agentName: "Ada" },
+  });
+  connection.emit("data", {
+    type: "roll",
+    payload: { agentName: "Ada", testName: "Fortitude", total: 18 },
+  });
+
+  assert.equal(sheetUpdates.at(-1)[0].sheetId, "sheet-1");
+  assert.equal(sheetUpdates.at(-1)[0].sheet.agentName, "Ada");
+  assert.deepEqual(receivedRolls[0], {
+    agentName: "Ada",
+    testName: "Fortitude",
+    total: 18,
+    peerId: "player-1",
+  });
+  assert.equal(statuses.at(-1).connectedCount, 1);
+
+  connection.emit("close");
+  assert.deepEqual(sheetUpdates.at(-1), []);
+  assert.equal(statuses.at(-1).connectedCount, 0);
+  session.close();
+  assert.equal(peer.destroyed, true);
+});
+
+test("sync.js envia ficha ativa e rolagens, com debounce e desconexão", async () => {
+  const peer = new FakePeer();
+  let sheet = { agentName: "Ada" };
+  let changeSubscriber;
+  let unsubscribed = false;
+  const statuses = [];
+  const session = connectToGM("ORDO1234", {
+    peerFactory: (id) => {
+      assert.equal(id, undefined);
+      return peer;
+    },
+    getSheet: () => sheet,
+    getSheetId: () => "sheet-1",
+    subscribe: (subscriber) => {
+      changeSubscriber = subscriber;
+      return () => {
+        unsubscribed = true;
+      };
+    },
+    debounceMs: 0,
+    onStatus: (status) => statuses.push(status),
+  });
+
+  peer.emit("open", "player-peer");
+  assert.equal(peer.roomCode, "ORDO1234");
+  assert.deepEqual(peer.connectionOptions, { reliable: true });
+  peer.connection.open = true;
+  peer.connection.emit("open");
+  assert.deepEqual(peer.connection.sent[0], {
+    type: "sheet:update",
+    sheetId: "sheet-1",
+    sheet: { agentName: "Ada" },
+  });
+
+  sheet = { agentName: "Ada", nex: 15 };
+  changeSubscriber();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(peer.connection.sent[1], {
+    type: "sheet:update",
+    sheetId: "sheet-1",
+    sheet: { agentName: "Ada", nex: 15 },
+  });
+  assert.equal(session.sendRoll({ testName: "Fortitude", total: 18 }), true);
+  assert.equal(peer.connection.sent[2].type, "roll");
+  assert.equal(peer.connection.sent[2].payload.sheetId, "sheet-1");
+  assert.equal(peer.connection.sent[2].payload.agentName, "Ada");
+  assert.equal(peer.connection.sent[2].payload.testName, "Fortitude");
+  assert.equal(statuses.at(-1).state, "connected");
+
+  session.disconnect();
+  assert.equal(peer.destroyed, true);
+  assert.equal(unsubscribed, true);
+  assert.equal(statuses.at(-1).state, "disconnected");
+  assert.equal(session.sendRoll({ testName: "Fortitude" }), false);
 });
 
 test("state.js migra, persiste, alterna, duplica, exclui e importa fichas", async () => {

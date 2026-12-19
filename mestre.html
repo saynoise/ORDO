@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b0d12">
+    <meta
+      name="description"
+      content="Painel do Mestre para acompanhar agentes e rolagens em tempo real."
+    >
+    <title>ORDO // Painel do Mestre</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+    <script type="module" src="js/ui-gm.js"></script>
+  </head>
+  <body>
+    <header class="topbar gm-topbar">
+      <a class="brand" href="index.html" aria-label="ORDO, ficha do agente">
+        <span class="brand-mark" aria-hidden="true">O</span>
+        <span class="brand-copy">
+          <strong>ORDO</strong>
+          <span>REALITAS // MESTRE</span>
+        </span>
+      </a>
+      <div class="gm-topbar-actions">
+        <div class="gm-room" id="gm-room" hidden>
+          <span class="eyebrow">CÓDIGO DA SALA</span>
+          <code id="gm-room-code"></code>
+          <button id="gm-copy-code" class="button button-subtle" type="button">Copiar</button>
+        </div>
+        <div class="gm-connection-summary">
+          <span id="gm-status" class="sync-status">Sala fechada</span>
+          <strong id="gm-agent-count">0 agentes conectados</strong>
+        </div>
+        <button id="gm-open-room" class="button button-primary" type="button">Abrir Sala</button>
+      </div>
+    </header>
+
+    <main class="gm-workspace">
+      <section class="panel gm-agents-panel" aria-labelledby="gm-agents-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">MESA // AGENTES CONECTADOS</p>
+            <h1 id="gm-agents-heading">Painel do Mestre</h1>
+          </div>
+          <span class="gm-live-indicator"><span class="status-dot"></span> TEMPO REAL</span>
+        </div>
+        <div id="gm-agent-cards" class="gm-agent-cards" aria-live="polite">
+          <p class="gm-empty-state">Abra uma sala e compartilhe o código com os jogadores.</p>
+        </div>
+      </section>
+
+      <aside class="panel gm-roll-panel" aria-labelledby="gm-roll-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">REGISTRO // DADOS</p>
+            <h2 id="gm-roll-heading">Rolagens recentes</h2>
+          </div>
+          <span id="gm-roll-count" class="gm-roll-count">0</span>
+        </div>
+        <ol id="gm-roll-log" class="gm-roll-log" aria-live="polite">
+          <li class="gm-empty-state">As rolagens da mesa aparecerão aqui.</li>
+        </ol>
+      </aside>
+    </main>
+
+    <dialog id="gm-inspect-dialog" class="gm-dialog">
+      <div class="gm-dialog-heading">
+        <div>
+          <p class="eyebrow">FICHA // VISUALIZAÇÃO</p>
+          <h2 id="gm-inspect-title">Agente</h2>
+        </div>
+        <button id="gm-inspect-close" class="icon-button" type="button" aria-label="Fechar">×</button>
+      </div>
+      <div id="gm-inspect-content" class="gm-inspect-content"></div>
+    </dialog>
+
+    <div id="gm-toast-region" class="toast-region" aria-live="polite" aria-relevant="additions"></div>
+  </body>
+</html>

@@ -17,6 +17,7 @@ import {
   rollSkillTest,
 } from "./dice.js";
 import { sendRollToDiscord, validateDiscordWebhookUrl } from "./discord.js";
+import { connectToGM } from "./sync.js";
 import {
   createSheet,
   deleteSheet,
@@ -108,10 +109,14 @@ const importFile = document.querySelector("#import-file");
 const webhookDialog = document.querySelector("#webhook-dialog");
 const webhookForm = document.querySelector("#webhook-form");
 const webhookInput = document.querySelector("#webhook-url");
+const syncDialog = document.querySelector("#sync-dialog");
+const syncForm = document.querySelector("#sync-form");
+const syncRoomInput = document.querySelector("#sync-room-code");
 const sheetSelect = document.querySelector("#sheet-select");
 const sheetDeleteButton = document.querySelector("#sheet-delete");
 
 let discordWebhookUrl = "";
+let masterSync = null;
 let queuedToast = null;
 let attributesEditing = false;
 let vitalBonusesEditing = false;
@@ -1117,6 +1122,23 @@ function formatRoll(skill, result) {
   return `${skill.nome}: [${dice}] → ${result.selectedDie} ${result.bonus >= 0 ? "+" : ""}${result.bonus} = ${result.total}${natural}`;
 }
 
+function sendRollToMaster(testName, result, additional = {}) {
+  if (!masterSync) {
+    return;
+  }
+  masterSync.sendRoll({
+    agentName: getState().agentName || "Agente",
+    playerName: getState().playerName || "",
+    testName,
+    rolls: result.rolls,
+    selectedDie: result.selectedDie,
+    bonus: result.bonus,
+    total: result.total,
+    natural20: result.natural20,
+    ...additional,
+  });
+}
+
 async function handleRoll(skillId) {
   const skill = SKILLS.find((entry) => entry.id === skillId);
   if (!skill) {
@@ -1127,6 +1149,7 @@ async function handleRoll(skillId) {
   try {
     const result = rollSkillTest(getState(), skillId);
     showToast(formatRoll(skill, result), result.natural20 ? "success" : "info");
+    sendRollToMaster(skill.nome, result);
     if (discordWebhookUrl) {
       try {
         await sendRollToDiscord({
@@ -1164,6 +1187,7 @@ async function handleAttributeRoll(attributeId) {
       `${attribute.sigla}: [${dice}] → ${result.selectedDie} +0 = ${result.total}${natural}`,
       result.natural20 ? "success" : "info",
     );
+    sendRollToMaster(`Atributo ${attribute.sigla}`, result);
 
     if (discordWebhookUrl) {
       try {
@@ -1208,6 +1232,14 @@ async function handleAttackRoll(attackId) {
       `${attack.name}\nResultado do ataque: [${d20Rolls}] → ${result.selectedDie} ${attack.bonus >= 0 ? "+" : ""}${attack.bonus} = ${result.total}${natural}\nDano: ${attack.diceCount}d${attack.dieSides} [${damageRolls}] = ${result.damage.total}`,
       result.natural20 ? "success" : "info",
     );
+    sendRollToMaster(attack.name, result, {
+      damage: {
+        diceCount: attack.diceCount,
+        dieSides: attack.dieSides,
+        rolls: result.damage.rolls,
+        total: result.damage.total,
+      },
+    });
 
     if (discordWebhookUrl) {
       try {
@@ -1751,6 +1783,10 @@ function handleRitualRoll(ritualId, variantId) {
       `${ritual.name} — ${variant.label}\nDados: ${dice.diceCount}d${dice.dieSides} [${result.rolls.join(" + ")}]\nTotal: ${result.total}`,
       "info",
     );
+    sendRollToMaster(`${ritual.name} — ${variant.label}`, result, {
+      diceCount: dice.diceCount,
+      dieSides: dice.dieSides,
+    });
   } catch (error) {
     showToast(`Não foi possível rolar o ritual: ${describeError(error)}`, "error");
   }
@@ -1978,6 +2014,59 @@ function bindWebhook() {
   });
 }
 
+function updateSyncStatus({ state, message = "" }) {
+  const statusLabel = state === "connected"
+    ? "Conectado"
+    : state === "connecting"
+      ? "Conectando…"
+      : state === "error"
+        ? "Erro"
+        : "Desconectado";
+  const connected = state === "connected";
+  document.querySelector("#sync-status").textContent = statusLabel;
+  document.querySelector("#sync-status").classList.toggle("is-connected", connected);
+  document.querySelector("#sync-dialog-status").textContent = message
+    ? `${statusLabel}: ${message}`
+    : statusLabel;
+  document.querySelector("#sync-disconnect").disabled = !connected;
+  document.querySelector("#sync-connect").disabled =
+    connected || state === "connecting";
+  if (state === "error") {
+    showToast(`Sincronização: ${message}`, "error");
+  }
+}
+
+function bindMasterSync() {
+  const closeDialog = () => syncDialog.close();
+  document.querySelector("#sync-open").addEventListener("click", () => {
+    syncDialog.showModal();
+    syncRoomInput.focus();
+  });
+  document.querySelector("#sync-close").addEventListener("click", closeDialog);
+  document.querySelector("#sync-cancel").addEventListener("click", closeDialog);
+  document.querySelector("#sync-disconnect").addEventListener("click", () => {
+    masterSync?.disconnect();
+    masterSync = null;
+    updateSyncStatus({ state: "disconnected" });
+  });
+  syncForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    masterSync?.disconnect();
+    masterSync = null;
+    try {
+      masterSync = connectToGM(syncRoomInput.value.trim(), {
+        getSheet: getState,
+        getSheetId: getActiveSheetId,
+        subscribe,
+        onStatus: updateSyncStatus,
+      });
+    } catch (error) {
+      updateSyncStatus({ state: "error", message: describeError(error) });
+    }
+  });
+  window.addEventListener("pagehide", () => masterSync?.disconnect(), { once: true });
+}
+
 function initialize() {
   if (listSheets().length === 0) {
     createSheet(normalizeSheet({}));
@@ -1999,6 +2088,7 @@ function initialize() {
   bindSheetControls();
   bindJsonActions();
   bindWebhook();
+  bindMasterSync();
   subscribe(render);
   render(normalized);
 }
