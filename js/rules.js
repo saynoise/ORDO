@@ -108,6 +108,14 @@ export function calculatePePerTurnLimit(sheet) {
   return Math.ceil(nex / 5);
 }
 
+export function calculateRitualDT(sheet, bonusOutros = 0) {
+  assertSheet(sheet);
+  return 10 +
+    calculatePePerTurnLimit(sheet) +
+    getAttribute(sheet, "PRE") +
+    getNumber(bonusOutros, "Other ritual difficulty bonus");
+}
+
 export function calculateStatusMaximos(sheet) {
   assertSheet(sheet);
   const agentClass = CLASSES.find((entry) => entry.id === sheet.classId);
