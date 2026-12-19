@@ -1108,79 +1108,106 @@ progress::-moz-progress-bar {
 }
 
 .ritual-form {
-  grid-template-columns: minmax(0, 1fr) minmax(76px, 0.4fr);
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.ritual-form .entry-name,
-.ritual-roll-config,
-.ritual-form > .button {
+.ritual-dt-banner {
+  display: flex;
+  min-height: 54px;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 12px;
+  padding: 9px 12px;
+  border: 1px solid rgb(239 82 98 / 28%);
+  border-left: 3px solid var(--red);
+  border-radius: 4px;
+  background:
+    linear-gradient(110deg, rgb(239 82 98 / 8%), transparent 58%),
+    #10131a;
+}
+
+.ritual-dt-banner > span {
+  color: #ff7b89;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+}
+
+.ritual-dt-banner strong {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid rgb(239 82 98 / 48%);
+  border-radius: 3px;
+  background: rgb(239 82 98 / 12%);
+  color: #fff0f2;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 18px;
+}
+
+.ritual-dt-banner small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.ritual-form-fields-inner {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.entry-edit-fields > .ritual-form-fields-inner {
   grid-column: 1 / -1;
 }
 
-.ritual-roll-config {
+.ritual-form-fields-inner .field {
   min-width: 0;
-  margin: 0;
-  padding: 8px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
 }
 
-.ritual-roll-config legend {
-  padding: 0 5px;
-  color: var(--muted);
-  font-size: 9px;
+.ritual-form-fields-inner .ritual-field-name,
+.ritual-form-fields-inner .ritual-field-effect,
+.ritual-formulas {
+  grid-column: 1 / -1;
 }
 
-.ritual-roll-variants {
-  display: grid;
-  gap: 6px;
+.ritual-form-fields-inner .field > span:first-child {
+  font-size: 8px;
 }
 
-.ritual-roll-variant {
-  display: grid;
-  grid-template-columns: minmax(70px, 0.7fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 7px;
-  color: var(--muted);
-  font-size: 9px;
-}
-
-.ritual-roll-fields {
-  display: flex;
+.ritual-form-fields-inner .field input,
+.ritual-form-fields-inner .field select,
+.ritual-form-fields-inner .field textarea {
+  width: 100%;
   min-width: 0;
-  align-items: center;
-  gap: 5px;
-}
-
-.ritual-roll-fields > span {
-  color: var(--faint);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
-.ritual-roll-fields input {
-  width: 44px;
-  min-width: 0;
-  flex: 0 1 44px;
-  height: 29px;
-  padding: 0 4px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--panel);
-  color: var(--text);
+  min-height: 34px;
   font-size: 10px;
-  text-align: center;
 }
 
-.ritual-roll-fields select {
-  min-width: 0;
-  height: 29px;
-  flex: 1 1 auto;
-  padding: 0 4px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--panel);
-  color: var(--text);
+.ritual-form-fields-inner .field textarea {
+  min-height: 76px;
+  padding: 9px 10px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.ritual-formulas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.ritual-formulas h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
   font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .ritual-form > .button,
@@ -1220,74 +1247,163 @@ progress::-moz-progress-bar {
 }
 
 .ritual-summary {
-  overflow: hidden;
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   padding: 10px 11px;
   color: var(--text);
   cursor: pointer;
-  font-size: 11px;
-  font-weight: 650;
+}
+
+.ritual-summary::after {
+  content: "+";
+  flex: 0 0 auto;
+  color: var(--red);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 15px;
+}
+
+.ritual-item[open] > .ritual-summary::after {
+  content: "−";
+}
+
+.ritual-summary::-webkit-details-marker {
+  display: none;
+}
+
+.ritual-title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.ritual-summary::marker {
-  color: var(--red);
+.ritual-summary-badges {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+}
+
+.ritual-element-badge,
+.ritual-circle {
+  padding: 4px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.ritual-element-badge[data-element="conhecimento"] {
+  border-color: rgb(105 173 255 / 35%);
+  background: rgb(105 173 255 / 8%);
+  color: #8fc2ff;
+}
+
+.ritual-element-badge[data-element="sangue"] {
+  border-color: rgb(239 82 98 / 35%);
+  background: rgb(239 82 98 / 8%);
+  color: #ff7b89;
+}
+
+.ritual-element-badge[data-element="morte"] {
+  border-color: rgb(180 143 255 / 35%);
+  background: rgb(180 143 255 / 8%);
+  color: #c2a7ff;
+}
+
+.ritual-element-badge[data-element="energia"] {
+  border-color: rgb(233 184 108 / 38%);
+  background: rgb(233 184 108 / 8%);
+  color: #f0c77e;
+}
+
+.ritual-element-badge[data-element="medo"] {
+  border-color: rgb(169 160 194 / 35%);
+  background: rgb(169 160 194 / 8%);
+  color: #c1b8d5;
 }
 
 .ritual-content {
   display: grid;
-  gap: 8px;
-  padding: 0 10px 10px;
+  gap: 10px;
+  padding: 0 11px 11px;
 }
 
-.ritual-circle {
-  color: var(--muted);
-  font-size: 9px;
-}
-
-.ritual-roll-list {
+.ritual-metadata {
   display: grid;
-  gap: 5px;
-}
-
-.ritual-roll-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 6px;
-  padding: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
   border: 1px solid var(--line);
-  border-radius: 6px;
-  background: rgb(255 255 255 / 1%);
+  background: var(--line);
 }
 
-.ritual-roll-label {
-  color: var(--muted);
-  font-size: 9px;
+.ritual-metadata-field {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  padding: 8px;
+  background: #141720;
 }
 
-.ritual-roll-value {
-  color: var(--text);
+.ritual-metadata-label {
+  color: var(--faint);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 9px;
-  white-space: nowrap;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ritual-metadata-value {
+  overflow-wrap: anywhere;
+  color: #dce0e9;
+  font-size: 10px;
+  font-weight: 550;
+  line-height: 1.4;
+}
+
+.ritual-effect {
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-left: 2px solid rgb(239 82 98 / 48%);
+  background: rgb(239 82 98 / 3%);
+}
+
+.ritual-effect p {
+  margin: 5px 0 0;
+  color: #c4c9d4;
+  font-size: 10px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.ritual-roll-actions,
+.ritual-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
 }
 
 .ritual-roll-button {
-  min-height: 26px;
-  padding: 0 7px;
-  font-size: 8px;
-}
-
-.ritual-roll-button:disabled {
-  color: var(--faint);
-  cursor: not-allowed;
+  min-height: 30px;
+  padding: 0 9px;
+  border-color: rgb(239 82 98 / 24%);
+  color: #ff8290;
+  font-size: 9px;
 }
 
 .ritual-remove {
-  min-height: 28px;
-  padding: 0 8px;
-  justify-self: start;
+  min-height: 30px;
+  padding: 0 9px;
   color: var(--muted);
   font-size: 9px;
 }
@@ -4555,6 +4671,38 @@ progress::-moz-progress-bar {
   .entry-edit-variant {
     grid-template-columns: 70px 64px auto minmax(64px, 1fr);
     grid-column: span 1;
+  }
+
+  .ritual-form-fields-inner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ritual-form-fields-inner .ritual-field-name,
+  .ritual-form-fields-inner .ritual-field-effect,
+  .ritual-formulas {
+    grid-column: 1 / -1;
+  }
+
+  .entry-edit-fields .ritual-form-fields-inner .ritual-field-name,
+  .entry-edit-fields .ritual-form-fields-inner .ritual-field-effect {
+    grid-column: 1 / -1;
+  }
+
+  .ritual-formulas {
+    grid-template-columns: 1fr;
+  }
+
+  .ritual-metadata {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ritual-summary {
+    align-items: flex-start;
+  }
+
+  .ritual-summary-badges {
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 
   .attack-form-fields {

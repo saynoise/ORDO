@@ -1,4 +1,13 @@
-import { ATTRIBUTES, CLASSES, SKILLS, TRAINING_BONUS } from "./data.js";
+import {
+  ATTRIBUTES,
+  CLASSES,
+  RITUAL_DURATIONS,
+  RITUAL_ELEMENTS,
+  RITUAL_EXECUTIONS,
+  RITUAL_RANGES,
+  SKILLS,
+  TRAINING_BONUS,
+} from "./data.js";
 import {
   calculateBlockReduction,
   calculateDefense,
@@ -6,6 +15,7 @@ import {
   calculateLoadLimit,
   calculateMovement,
   calculatePePerTurnLimit,
+  calculateRitualDT,
   calculateSkillBonus,
   calculateStatusMaximos,
 } from "./rules.js";
@@ -13,11 +23,15 @@ import {
   DAMAGE_DIE_SIDES,
   parseDamageFormula,
   rollAttackDamage,
-  rollDice,
+  rollDamageFormula,
   rollTest,
   rollSkillTest,
 } from "./dice.js";
-import { sendRollToDiscord, validateDiscordWebhookUrl } from "./discord.js";
+import {
+  sendRollToDiscord,
+  sendRitualRollToDiscord,
+  validateDiscordWebhookUrl,
+} from "./discord.js";
 import { connectToGM } from "./sync.js";
 import {
   createSheet,
@@ -67,7 +81,7 @@ const DEFAULT_SHEET = {
 };
 
 const RITUAL_VARIANTS = [
-  { id: "normal", label: "Normal" },
+  { id: "normal", label: "Base" },
   { id: "discente", label: "Discente" },
   { id: "verdadeiro", label: "Verdadeiro" },
 ];
@@ -266,13 +280,27 @@ function normalizeSheet(value) {
 
   const rituals = normalizeEntries(sheet.rituals, "Rituals", (ritual) => {
     const name = typeof ritual.name === "string" ? ritual.name.trim() : "";
-    const circle = readNonNegativeNumber(ritual.circle, "Ritual circle");
-    if (!name) {
-      throw new TypeError("Ritual name cannot be empty.");
+    const circle = readNonNegativeNumber(ritual.circle, "Ritual circle", 1);
+    if (!name || name.length > 100) {
+      throw new TypeError("Ritual name must contain between 1 and 100 characters.");
     }
     if (!Number.isInteger(circle) || circle < 1 || circle > 4) {
       throw new RangeError("Ritual circle must be between 1 and 4.");
     }
+    const element = ritual.element ?? "";
+    if (
+      typeof element !== "string" ||
+      (element !== "" && !RITUAL_ELEMENTS.some((entry) => entry.id === element))
+    ) {
+      throw new RangeError(`Unknown ritual element: ${element}`);
+    }
+    const readRitualText = (key, fallback, maximum) => {
+      const field = ritual[key] ?? fallback;
+      if (typeof field !== "string" || field.length > maximum) {
+        throw new TypeError(`Ritual ${key} must be a string of at most ${maximum} characters.`);
+      }
+      return field.trim();
+    };
     const savedRolls = readRecord(ritual.rolls, "Ritual rolls");
     const rolls = Object.fromEntries(
       RITUAL_VARIANTS.map(({ id }) => {
@@ -281,19 +309,39 @@ function normalizeSheet(value) {
           `Ritual ${id} roll`,
           { diceCount: 0, dieSides: 6 },
         );
-        const diceCount = readNonNegativeNumber(
-          roll.diceCount,
-          `Ritual ${id} dice count`,
-          0,
-        );
-        if (!Number.isInteger(diceCount) || diceCount > 20) {
-          throw new RangeError(`Ritual ${id} dice count must be between 0 and 20.`);
+        let formula = roll.formula;
+        if (formula === undefined) {
+          const diceCount = readNonNegativeNumber(
+            roll.diceCount,
+            `Ritual ${id} dice count`,
+            0,
+          );
+          if (!Number.isInteger(diceCount) || diceCount > 20) {
+            throw new RangeError(`Ritual ${id} dice count must be between 0 and 20.`);
+          }
+          const dieSides = roll.dieSides ?? 6;
+          if (!DAMAGE_DIE_SIDES.includes(dieSides)) {
+            throw new RangeError(`Ritual ${id} die has an unsupported number of sides.`);
+          }
+          formula = diceCount > 0 ? `${diceCount}d${dieSides}` : "";
         }
-        const dieSides = roll.dieSides ?? 6;
-        if (!DAMAGE_DIE_SIDES.includes(dieSides)) {
-          throw new RangeError(`Ritual ${id} die has an unsupported number of sides.`);
+        if (typeof formula !== "string") {
+          throw new TypeError(`Ritual ${id} formula must be a string.`);
         }
-        return [id, { diceCount, dieSides }];
+        const normalizedFormula = formula.trim()
+          ? parseDamageFormula(formula).formula
+          : "";
+        const parsedFormula = normalizedFormula
+          ? parseDamageFormula(normalizedFormula)
+          : null;
+        return [
+          id,
+          {
+            formula: normalizedFormula,
+            diceCount: parsedFormula?.diceCount ?? 0,
+            dieSides: parsedFormula?.dieSides ?? 6,
+          },
+        ];
       }),
     );
     return {
@@ -301,6 +349,14 @@ function normalizeSheet(value) {
       id: typeof ritual.id === "string" && ritual.id ? ritual.id : createEntryId("ritual"),
       name,
       circle,
+      element,
+      execution: readRitualText("execution", "Padrão", 60),
+      range: readRitualText("range", "", 60),
+      area: readRitualText("area", "", 120),
+      target: readRitualText("target", "", 120),
+      duration: readRitualText("duration", "", 80),
+      effect: readRitualText("effect", "", 2000),
+      resistance: readRitualText("resistance", "", 160),
       rolls,
     };
   });
@@ -574,21 +630,27 @@ function appendToast({ message, type, persistent = false }) {
     for (let index = 1; index < lines.length; index += 1) {
       const line = lines[index];
       const damageTotalMatch = line.match(/^Dano total:\s*(-?\d+)\s*$/);
-      if (damageTotalMatch) {
+      const ritualTotalMatch = line.match(/^Resultado total:\s*(-?\d+)\s*$/);
+      if (damageTotalMatch || ritualTotalMatch) {
+        const total = damageTotalMatch?.[1] ?? ritualTotalMatch[1];
+        const label = damageTotalMatch ? "Dano total" : "Resultado";
         const row = createElement("div", "toast-roll-result");
-        row.append(createElement("span", "toast-roll-result-label", "Dano total"));
+        row.append(createElement("span", "toast-roll-result-label", label));
         const value = createElement(
           "strong",
           "toast-roll-result-value",
-          damageTotalMatch[1],
+          total,
         );
-        const details = lines[index + 1]?.startsWith("Detalhes do dano: ")
-          ? lines[index + 1].slice("Detalhes do dano: ".length)
+        const detailsPrefix = damageTotalMatch
+          ? "Detalhes do dano: "
+          : "Detalhes da rolagem: ";
+        const details = lines[index + 1]?.startsWith(detailsPrefix)
+          ? lines[index + 1].slice(detailsPrefix.length)
           : "";
         value.title = details || line;
         value.setAttribute(
           "aria-label",
-          `Dano total: ${damageTotalMatch[1]}${details ? `. ${details}` : ""}`,
+          `${label}: ${total}${details ? `. ${details}` : ""}`,
         );
         row.append(value);
         content.append(row);
@@ -1188,15 +1250,197 @@ function bindAttackFieldsEvents(container) {
 }
 
 function buildRitualControls() {
-  for (const { id } of RITUAL_VARIANTS) {
-    const dieSelect = document.querySelector(`#ritual-${id}-sides`);
-    for (const sides of DAMAGE_DIE_SIDES) {
-      const option = createElement("option", "", `d${sides}`);
-      option.value = String(sides);
-      option.selected = sides === 6;
-      dieSelect.append(option);
+  buildRitualFields(document.querySelector("#ritual-form-fields"));
+}
+
+function createRitualField(labelText, control, className = "") {
+  const field = createElement("label", `field ${className}`.trim());
+  field.append(createElement("span", "", labelText), control);
+  return field;
+}
+
+function createRitualTextInput(value, key, placeholder, maxLength) {
+  const input = document.createElement("input");
+  input.type = "text";
+  input.maxLength = maxLength;
+  input.value = value;
+  input.placeholder = placeholder;
+  input.dataset.ritualField = key;
+  return input;
+}
+
+function buildRitualFields(container, ritual = {}) {
+  container.replaceChildren();
+  const values = {
+    name: ritual.name ?? "",
+    element: ritual.element ?? "",
+    circle: ritual.circle ?? 1,
+    execution: ritual.execution ?? "Padrão",
+    range: ritual.range ?? "",
+    area: ritual.area ?? "",
+    target: ritual.target ?? "",
+    duration: ritual.duration ?? "",
+    effect: ritual.effect ?? "",
+    resistance: ritual.resistance ?? "",
+  };
+  const fieldGrid = createElement("div", "ritual-form-fields-inner");
+  const name = createRitualTextInput(values.name, "name", "Ex.: Novo Ritual", 100);
+  name.required = true;
+  const element = document.createElement("select");
+  element.dataset.ritualField = "element";
+  element.append(createElement("option", "", "Não definido"));
+  element.lastElementChild.value = "";
+  for (const entry of RITUAL_ELEMENTS) {
+    const option = createElement("option", "", entry.nome);
+    option.value = entry.id;
+    element.append(option);
+  }
+  element.value = values.element;
+
+  const circle = document.createElement("select");
+  circle.dataset.ritualField = "circle";
+  for (let value = 1; value <= 4; value += 1) {
+    const option = createElement("option", "", `${value}º círculo`);
+    option.value = String(value);
+    circle.append(option);
+  }
+  circle.value = String(values.circle);
+
+  const createSuggestedSelect = (key, value, suggestions) => {
+    const select = document.createElement("select");
+    select.dataset.ritualField = key;
+    const emptyOption = createElement("option", "", "Não definido");
+    emptyOption.value = "";
+    select.append(emptyOption);
+    for (const suggestion of suggestions) {
+      const option = createElement("option", "", suggestion);
+      option.value = suggestion;
+      select.append(option);
+    }
+    if (value && !suggestions.includes(value)) {
+      const legacyOption = createElement("option", "", value);
+      legacyOption.value = value;
+      select.append(legacyOption);
+    }
+    select.value = value;
+    return select;
+  };
+  const execution = createSuggestedSelect(
+    "execution",
+    values.execution,
+    RITUAL_EXECUTIONS,
+  );
+  const range = createSuggestedSelect("range", values.range, RITUAL_RANGES);
+  const area = createRitualTextInput(values.area, "area", "Ex.: esfera de 6 m", 120);
+  const target = createRitualTextInput(values.target, "target", "Ex.: uma criatura", 120);
+  const duration = createSuggestedSelect(
+    "duration",
+    values.duration,
+    RITUAL_DURATIONS,
+  );
+  const effect = document.createElement("textarea");
+  effect.maxLength = 2000;
+  effect.rows = 3;
+  effect.value = values.effect;
+  effect.placeholder = "Descreva o efeito do ritual";
+  effect.dataset.ritualField = "effect";
+  const resistance = createRitualTextInput(
+    values.resistance,
+    "resistance",
+    "Ex.: Vontade reduz à metade",
+    160,
+  );
+
+  fieldGrid.append(
+    createRitualField("Nome *", name, "ritual-field-name"),
+    createRitualField("Elemento", element, "ritual-field-element"),
+    createRitualField("Círculo", circle, "ritual-field-circle"),
+    createRitualField("Execução", execution, "ritual-field-execution"),
+    createRitualField("Alcance", range, "ritual-field-range"),
+    createRitualField("Área", area, "ritual-field-area"),
+    createRitualField("Alvo", target, "ritual-field-target"),
+    createRitualField("Duração", duration, "ritual-field-duration"),
+    createRitualField("Resistência", resistance, "ritual-field-resistance"),
+    createRitualField("Efeito", effect, "ritual-field-effect"),
+  );
+
+  const formulaFields = createElement("section", "ritual-formulas");
+  formulaFields.append(createElement("h3", "", "Dados por versão"));
+  for (const variant of RITUAL_VARIANTS) {
+    const formula = createRitualTextInput(
+      ritual.rolls?.[variant.id]?.formula ?? "",
+      `formula-${variant.id}`,
+      variant.id === "normal" ? "2d6" : "Opcional (ex.: 3d8)",
+      20,
+    );
+    formula.setAttribute("aria-label", `Dados ${variant.label}`);
+    formulaFields.append(
+      createRitualField(
+        `Dados ${variant.label}`,
+        formula,
+        `ritual-field-formula ritual-field-formula-${variant.id}`,
+      ),
+    );
+  }
+  fieldGrid.append(formulaFields);
+  container.append(fieldGrid);
+}
+
+function readRitualFields(container) {
+  const value = (key) => container.querySelector(`[data-ritual-field="${key}"]`).value.trim();
+  const name = value("name");
+  const element = value("element");
+  const circle = Number(value("circle"));
+  if (!name || name.length > 100) {
+    throw new TypeError("Informe um nome de ritual com até 100 caracteres.");
+  }
+  if (!Number.isInteger(circle) || circle < 1 || circle > 4) {
+    throw new RangeError("O círculo do ritual deve estar entre 1 e 4.");
+  }
+  if (element && !RITUAL_ELEMENTS.some((entry) => entry.id === element)) {
+    throw new RangeError("Selecione um elemento válido.");
+  }
+
+  const rolls = Object.fromEntries(RITUAL_VARIANTS.map((variant) => {
+    const formula = value(`formula-${variant.id}`);
+    const parsedFormula = formula ? parseDamageFormula(formula) : null;
+    return [
+      variant.id,
+      {
+        formula: parsedFormula?.formula ?? "",
+        diceCount: parsedFormula?.diceCount ?? 0,
+        dieSides: parsedFormula?.dieSides ?? 6,
+      },
+    ];
+  }));
+  const ritual = {
+    name,
+    element,
+    circle,
+    execution: value("execution"),
+    range: value("range"),
+    area: value("area"),
+    target: value("target"),
+    duration: value("duration"),
+    effect: value("effect"),
+    resistance: value("resistance"),
+    rolls,
+  };
+  const limits = {
+    execution: 60,
+    range: 60,
+    area: 120,
+    target: 120,
+    duration: 80,
+    effect: 2000,
+    resistance: 160,
+  };
+  for (const [key, maximum] of Object.entries(limits)) {
+    if (ritual[key].length > maximum) {
+      throw new RangeError(`O campo ${key} excede ${maximum} caracteres.`);
     }
   }
+  return ritual;
 }
 
 function buildStaticControls() {
@@ -1324,7 +1568,8 @@ function renderInventory(entries) {
   }
 }
 
-function renderRituals(rituals) {
+function renderRituals(rituals, sheet) {
+  document.querySelector("#ritual-dt").textContent = String(calculateRitualDT(sheet));
   ritualsList.replaceChildren();
   if (rituals.length === 0) {
     ritualsList.append(createElement("div", "empty-state", "Nenhum ritual registrado."));
@@ -1343,35 +1588,77 @@ function renderRituals(rituals) {
       }
     });
 
-    const summary = createElement("summary", "ritual-summary", ritual.name);
-    const content = createElement("div", "ritual-content");
-    content.append(createElement("span", "ritual-circle", `${ritual.circle}º círculo`));
+    const summary = createElement("summary", "ritual-summary");
+    const summaryName = createElement("strong", "ritual-title", ritual.name);
+    const badges = createElement("span", "ritual-summary-badges");
+    const element = RITUAL_ELEMENTS.find((entry) => entry.id === ritual.element);
+    const elementBadge = createElement(
+      "span",
+      "ritual-element-badge",
+      element?.nome ?? "Elemento não definido",
+    );
+    elementBadge.dataset.element = ritual.element || "none";
+    badges.append(
+      elementBadge,
+      createElement("span", "ritual-circle", `${ritual.circle}º círculo`),
+    );
+    summary.append(summaryName, badges);
 
-    const rolls = createElement("div", "ritual-roll-list");
+    const content = createElement("div", "ritual-content");
+    const metadata = createElement("div", "ritual-metadata");
+    const ritualMetadata = [
+      ["Execução", ritual.execution],
+      ["Alcance", ritual.range],
+      ["Duração", ritual.duration],
+      ["Resistência", ritual.resistance],
+      ["Alvo / Área", [ritual.target, ritual.area].filter(Boolean).join(" / ")],
+    ];
+    for (const [label, value] of ritualMetadata) {
+      const field = createElement("div", "ritual-metadata-field");
+      field.append(
+        createElement("span", "ritual-metadata-label", label),
+        createElement("strong", "ritual-metadata-value", value || "—"),
+      );
+      metadata.append(field);
+    }
+    content.append(metadata);
+    if (ritual.effect) {
+      const effect = createElement("div", "ritual-effect");
+      effect.append(
+        createElement("span", "ritual-metadata-label", "Efeito"),
+        createElement("p", "", ritual.effect),
+      );
+      content.append(effect);
+    }
+
+    const rolls = createElement("div", "ritual-roll-actions");
     for (const variant of RITUAL_VARIANTS) {
       const dice = ritual.rolls[variant.id];
-      const row = createElement("div", "ritual-roll-row");
-      row.append(createElement("span", "ritual-roll-label", variant.label));
-      row.append(
-        createElement(
-          "strong",
-          "ritual-roll-value",
-          dice.diceCount > 0 ? `${dice.diceCount}d${dice.dieSides}` : "Não configurado",
-        ),
+      if (!dice.formula) {
+        continue;
+      }
+      const label = variant.id === "normal"
+        ? "Rolar Base"
+        : variant.id === "discente"
+          ? "Rolar Discente"
+          : "Rolar Verdadeiro";
+      const roll = createElement(
+        "button",
+        "button button-subtle ritual-roll-button",
+        `${label} · ${dice.formula}`,
       );
-      const roll = createElement("button", "button button-subtle ritual-roll-button", "Rolar");
       roll.type = "button";
-      roll.disabled = dice.diceCount === 0;
       roll.dataset.rollRitual = ritual.id;
       roll.dataset.ritualVariant = variant.id;
       roll.setAttribute(
         "aria-label",
-        `Rolar ${ritual.name}, forma ${variant.label.toLowerCase()}`,
+        `Rolar ${ritual.name}, forma ${variant.label.toLowerCase()}, ${dice.formula}`,
       );
-      row.append(roll);
-      rolls.append(row);
+      rolls.append(roll);
     }
-    content.append(rolls);
+    if (rolls.childElementCount > 0) {
+      content.append(rolls);
+    }
 
     const actions = createElement("div", "ritual-actions");
     const edit = createElement("button", "button button-subtle entry-edit-button", "Editar");
@@ -1581,7 +1868,7 @@ function render(sheet = getState()) {
   renderSkills(sheet);
   renderDerivedValues(sheet);
   renderInventory(sheet.inventory);
-  renderRituals(sheet.rituals);
+  renderRituals(sheet.rituals, sheet);
   renderAbilities(sheet.abilities);
   renderAttacks(sheet.attacks);
 
@@ -2216,48 +2503,7 @@ function openEntryEditor(type, id) {
   if (type === "attack") {
     buildAttackFields(entryEditFields, entry);
   } else if (type === "ritual") {
-    const name = setEntryEditControl(document.createElement("input"), entry.name);
-    name.type = "text";
-    name.maxLength = 100;
-    name.required = true;
-    const circle = document.createElement("select");
-    for (let value = 1; value <= 4; value += 1) {
-      const option = createElement("option", "", `${value}º`);
-      option.value = String(value);
-      circle.append(option);
-    }
-    setEntryEditControl(circle, entry.circle);
-    entryEditFields.append(
-      createEntryEditField("Nome do ritual", name),
-      createEntryEditField("Círculo", circle),
-    );
-    for (const variant of RITUAL_VARIANTS) {
-      const roll = entry.rolls[variant.id];
-      const group = createElement("div", "entry-edit-variant");
-      const count = setEntryEditControl(document.createElement("input"), roll.diceCount);
-      count.type = "number";
-      count.min = "0";
-      count.max = "20";
-      count.step = "1";
-      count.dataset.editRitualVariant = variant.id;
-      count.dataset.editRitualField = "count";
-      const sides = document.createElement("select");
-      for (const dieSides of DAMAGE_DIE_SIDES) {
-        const option = createElement("option", "", `d${dieSides}`);
-        option.value = String(dieSides);
-        sides.append(option);
-      }
-      setEntryEditControl(sides, roll.dieSides);
-      sides.dataset.editRitualVariant = variant.id;
-      sides.dataset.editRitualField = "sides";
-      group.append(
-        createElement("span", "entry-edit-variant-label", variant.label),
-        count,
-        createElement("span", "entry-edit-variant-d", "d"),
-        sides,
-      );
-      entryEditFields.append(group);
-    }
+    buildRitualFields(entryEditFields, entry);
   } else if (type === "ability") {
     const title = setEntryEditControl(document.createElement("input"), entry.title);
     title.type = "text";
@@ -2314,29 +2560,15 @@ function bindEntryEditDialog() {
         : attack);
       commitState({ attacks }, "Ataque atualizado e ficha salva.");
     } else if (type === "ritual") {
-      const controls = entryEditFields.querySelectorAll("input, select, textarea");
-      const nameControl = entryEditFields.querySelector("input");
-      const circleControl = entryEditFields.querySelector("select");
-      const name = nameControl.value.trim();
-      const circle = Number(circleControl.value);
-      if (!name || name.length > 100 || !Number.isInteger(circle) || circle < 1 || circle > 4) {
-        showToast("Confira o nome e o círculo do ritual.", "error");
+      let updatedRitual;
+      try {
+        updatedRitual = readRitualFields(entryEditFields);
+      } catch (error) {
+        showToast(describeError(error), "error");
         return;
       }
-      const rolls = {};
-      for (const variant of RITUAL_VARIANTS) {
-        const countControl = entryEditFields.querySelector(`[data-edit-ritual-variant="${variant.id}"][data-edit-ritual-field="count"]`);
-        const sidesControl = entryEditFields.querySelector(`[data-edit-ritual-variant="${variant.id}"][data-edit-ritual-field="sides"]`);
-        const diceCount = countControl.valueAsNumber;
-        const dieSides = Number(sidesControl.value);
-        if (!Number.isInteger(diceCount) || diceCount < 0 || diceCount > 20 || !DAMAGE_DIE_SIDES.includes(dieSides)) {
-          showToast(`Confira os dados da forma ${variant.label.toLowerCase()}.`, "error");
-          return;
-        }
-        rolls[variant.id] = { diceCount, dieSides };
-      }
       const rituals = getState().rituals.map((ritual) => ritual.id === id
-        ? { ...ritual, name, circle, rolls }
+        ? { ...ritual, ...updatedRitual }
         : ritual);
       commitState({ rituals }, "Ritual atualizado e ficha salva.");
     } else if (type === "ability") {
@@ -2472,48 +2704,34 @@ function bindCreateFormToggles() {
 }
 
 function bindRituals() {
-  document.querySelector("#ritual-form").addEventListener("submit", (event) => {
+  const ritualForm = document.querySelector("#ritual-form");
+  const ritualFields = document.querySelector("#ritual-form-fields");
+  ritualForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    const nameInput = document.querySelector("#ritual-name");
-    const name = nameInput.value.trim();
-    const circle = Number(document.querySelector("#ritual-circle").value);
-    if (!name || name.length > 100) {
-      showToast("Informe um nome de ritual com até 100 caracteres.", "error");
+    let ritualFieldsValue;
+    try {
+      ritualFieldsValue = readRitualFields(ritualFields);
+    } catch (error) {
+      showToast(describeError(error), "error");
       return;
-    }
-
-    const rolls = {};
-    for (const { id } of RITUAL_VARIANTS) {
-      const diceCount = document.querySelector(`#ritual-${id}-count`).valueAsNumber;
-      const dieSides = Number(document.querySelector(`#ritual-${id}-sides`).value);
-      if (
-        !Number.isInteger(diceCount) ||
-        diceCount < 0 ||
-        diceCount > 20 ||
-        !DAMAGE_DIE_SIDES.includes(dieSides)
-      ) {
-        showToast(`Confira os dados da forma ${id}.`, "error");
-        return;
-      }
-      rolls[id] = { diceCount, dieSides };
     }
 
     const sheet = getState();
     const saved = commitState({
       rituals: [
         ...sheet.rituals,
-        { id: createEntryId("ritual"), name, circle, rolls },
+        { id: createEntryId("ritual"), ...ritualFieldsValue },
       ],
     }, "Ritual adicionado e ficha salva.");
     if (saved) {
-      event.currentTarget.reset();
+      buildRitualFields(ritualFields);
     }
   });
 
   ritualsList.addEventListener("click", (event) => {
     const rollButton = event.target.closest("[data-roll-ritual]");
-    if (rollButton && !rollButton.disabled) {
-      handleRitualRoll(
+    if (rollButton) {
+      void handleRitualRoll(
         rollButton.dataset.rollRitual,
         rollButton.dataset.ritualVariant,
       );
@@ -2538,7 +2756,7 @@ function bindRituals() {
   });
 }
 
-function handleRitualRoll(ritualId, variantId) {
+async function handleRitualRoll(ritualId, variantId) {
   const ritual = getState().rituals.find((entry) => entry.id === ritualId);
   const variant = RITUAL_VARIANTS.find((entry) => entry.id === variantId);
   if (!ritual || !variant) {
@@ -2547,21 +2765,53 @@ function handleRitualRoll(ritualId, variantId) {
   }
 
   const dice = ritual.rolls[variant.id];
-  if (dice.diceCount === 0) {
+  if (!dice.formula) {
     showToast(`Configure os dados da forma ${variant.label.toLowerCase()}.`, "error");
     return;
   }
 
   try {
-    const result = rollDice(dice.diceCount, dice.dieSides);
+    const result = rollDamageFormula(dice.formula);
+    const resultDetails = `${dice.formula}${result.rolls.length > 0 ? ` [${result.rolls.join(" + ")}]` : ""} = ${result.total}`;
     showRollToast(
-      `${ritual.name} — ${variant.label}\nDados: ${dice.diceCount}d${dice.dieSides} [${result.rolls.join(" + ")}]\nTotal: ${result.total}`,
+      `${ritual.name} — ${variant.label}\n${ritual.element ? `${RITUAL_ELEMENTS.find((entry) => entry.id === ritual.element)?.nome} · ` : ""}${ritual.circle}º círculo\nResultado total: ${result.total}\nDetalhes da rolagem: ${resultDetails}`,
       "info",
     );
     sendRollToMaster(`${ritual.name} — ${variant.label}`, result, {
-      diceCount: dice.diceCount,
-      dieSides: dice.dieSides,
+      formula: dice.formula,
+      diceCount: result.diceCount,
+      dieSides: result.dieSides,
+      ritual: {
+        name: ritual.name,
+        element: ritual.element,
+        circle: ritual.circle,
+        variant: variant.label,
+        formula: dice.formula,
+        rolls: result.rolls,
+        total: result.total,
+      },
     });
+    if (discordWebhookUrl) {
+      try {
+        await sendRitualRollToDiscord({
+          webhookUrl: discordWebhookUrl,
+          agentName: getState().agentName || "Agente",
+          ritualName: ritual.name,
+          variant: variant.label,
+          element: RITUAL_ELEMENTS.find((entry) => entry.id === ritual.element)?.nome ?? "",
+          circle: ritual.circle,
+          formula: dice.formula,
+          rolls: result.rolls,
+          total: result.total,
+        });
+        showToast("Rolagem de ritual enviada ao Discord.", "success");
+      } catch (error) {
+        showToast(
+          `Ritual rolado, mas o envio ao Discord falhou: ${describeError(error)}`,
+          "error",
+        );
+      }
+    }
   } catch (error) {
     showToast(`Não foi possível rolar o ritual: ${describeError(error)}`, "error");
   }

@@ -310,6 +310,11 @@
               <p class="section-description">Mantenha os rituais conhecidos registrados na ficha.</p>
             </div>
           </div>
+          <div class="ritual-dt-banner" aria-label="Dificuldade dos rituais">
+            <span>DT DE RITUAL</span>
+            <strong id="ritual-dt">—</strong>
+            <small>calculada pela ficha</small>
+          </div>
           <button
             class="button button-subtle creation-toggle"
             type="button"
@@ -320,48 +325,7 @@
             data-close-label="Fechar formulário"
           >Novo ritual +</button>
           <form id="ritual-form" class="ritual-form creation-form" data-creation-form hidden>
-            <label class="field entry-name">
-              <span>Nome do ritual</span>
-              <input id="ritual-name" type="text" maxlength="100" required placeholder="Ex.: nome do ritual">
-            </label>
-            <label class="field entry-circle">
-              <span>Círculo</span>
-              <select id="ritual-circle">
-                <option value="1">1º</option>
-                <option value="2">2º</option>
-                <option value="3">3º</option>
-                <option value="4">4º</option>
-              </select>
-            </label>
-            <fieldset class="ritual-roll-config">
-              <legend>Dados por forma</legend>
-              <div class="ritual-roll-variants">
-                <label class="ritual-roll-variant">
-                  <span>Normal</span>
-                  <span class="ritual-roll-fields">
-                    <input id="ritual-normal-count" class="dice-count-input" type="number" min="0" max="20" step="1" value="0" aria-label="Quantidade de dados da forma normal">
-                    <span aria-hidden="true">d</span>
-                    <select id="ritual-normal-sides" aria-label="Lados do dado da forma normal"></select>
-                  </span>
-                </label>
-                <label class="ritual-roll-variant">
-                  <span>Discente</span>
-                  <span class="ritual-roll-fields">
-                    <input id="ritual-discente-count" class="dice-count-input" type="number" min="0" max="20" step="1" value="0" aria-label="Quantidade de dados da forma discente">
-                    <span aria-hidden="true">d</span>
-                    <select id="ritual-discente-sides" aria-label="Lados do dado da forma discente"></select>
-                  </span>
-                </label>
-                <label class="ritual-roll-variant">
-                  <span>Verdadeiro</span>
-                  <span class="ritual-roll-fields">
-                    <input id="ritual-verdadeiro-count" class="dice-count-input" type="number" min="0" max="20" step="1" value="0" aria-label="Quantidade de dados da forma verdadeira">
-                    <span aria-hidden="true">d</span>
-                    <select id="ritual-verdadeiro-sides" aria-label="Lados do dado da forma verdadeira"></select>
-                  </span>
-                </label>
-              </div>
-            </fieldset>
+            <div id="ritual-form-fields" class="ritual-form-fields"></div>
             <button class="button button-primary" type="submit">Adicionar ritual</button>
           </form>
           <div id="rituals-list" class="entry-list"></div>

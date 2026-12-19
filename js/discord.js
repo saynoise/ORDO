@@ -1,3 +1,5 @@
+import { parseDamageFormula } from "./dice.js";
+
 const DISCORD_WEBHOOK_HOSTS = new Set(["discord.com", "discordapp.com"]);
 const WEBHOOK_PATH = /^\/api\/webhooks\/\d+\/[^/]+\/?$/;
 const MAX_DISCORD_TEXT_LENGTH = 256;
@@ -61,6 +63,27 @@ function validateRollResult(result) {
   return { rolls, selectedDie, bonus, total, natural20 };
 }
 
+async function postDiscordEmbed(endpoint, embed, fetchImplementation) {
+  if (typeof fetchImplementation !== "function") {
+    throw new TypeError("A fetch implementation is required.");
+  }
+  const response = await fetchImplementation(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      allowed_mentions: { parse: [] },
+      embeds: [embed],
+    }),
+  });
+  if (!response.ok) {
+    const responseDetails = (await response.text()).slice(0, 500);
+    throw new Error(
+      `Discord webhook request failed with HTTP ${response.status}${responseDetails ? `: ${responseDetails}` : ""}`,
+    );
+  }
+  return response;
+}
+
 export async function sendRollToDiscord(
   { webhookUrl, agentName, testName, result, details },
   fetchImplementation = globalThis.fetch,
@@ -74,10 +97,6 @@ export async function sendRollToDiscord(
     (details === null || typeof details !== "object" || Array.isArray(details))
   ) {
     throw new TypeError("Roll details must be an object.");
-  }
-
-  if (typeof fetchImplementation !== "function") {
-    throw new TypeError("A fetch implementation is required.");
   }
 
   const fields = [
@@ -134,31 +153,68 @@ export async function sendRollToDiscord(
     }
   }
 
-  const payload = {
-    allowed_mentions: { parse: [] },
-    embeds: [
-      {
-        title: isCritical ? "ACERTO CRÍTICO" : "Resultado de rolagem",
-        description: `${agent} — ${test}`,
-        color: isCritical ? 0xef5262 : roll.natural20 ? 0x2ecc71 : 0x5865f2,
-        fields,
-        timestamp: new Date().toISOString(),
-      },
-    ],
-  };
+  return postDiscordEmbed(endpoint, {
+    title: isCritical ? "ACERTO CRÍTICO" : "Resultado de rolagem",
+    description: `${agent} — ${test}`,
+    color: isCritical ? 0xef5262 : roll.natural20 ? 0x2ecc71 : 0x5865f2,
+    fields,
+    timestamp: new Date().toISOString(),
+  }, fetchImplementation);
+}
 
-  const response = await fetchImplementation(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-
-  if (!response.ok) {
-    const details = (await response.text()).slice(0, 500);
-    throw new Error(
-      `Discord webhook request failed with HTTP ${response.status}${details ? `: ${details}` : ""}`,
-    );
+export async function sendRitualRollToDiscord(
+  {
+    webhookUrl,
+    agentName,
+    ritualName,
+    variant,
+    element,
+    circle,
+    formula,
+    rolls,
+    total,
+  },
+  fetchImplementation = globalThis.fetch,
+) {
+  const endpoint = validateDiscordWebhookUrl(webhookUrl);
+  const agent = validateText(agentName, "Agent name");
+  const name = validateText(ritualName, "Ritual name");
+  const form = validateText(formula, "Ritual formula");
+  const variantName = validateText(variant, "Ritual version");
+  const parsed = parseDamageFormula(form);
+  if (
+    !Array.isArray(rolls) ||
+    rolls.length !== parsed.diceCount ||
+    rolls.some((roll) =>
+      !Number.isInteger(roll) ||
+      roll < 1 ||
+      (parsed.dieSides > 0 && roll > parsed.dieSides)
+    )
+  ) {
+    throw new TypeError("Ritual roll values do not match the damage formula.");
+  }
+  if (
+    typeof total !== "number" ||
+    !Number.isSafeInteger(total) ||
+    total !== rolls.reduce((sum, roll) => sum + roll, parsed.flat)
+  ) {
+    throw new TypeError("Ritual total does not match the roll values.");
+  }
+  if (typeof circle !== "number" || !Number.isInteger(circle) || circle < 1 || circle > 4) {
+    throw new RangeError("Ritual circle must be between 1 and 4.");
   }
 
-  return response;
+  return postDiscordEmbed(endpoint, {
+    title: "Rolagem de ritual",
+    description: `${agent} — ${name} · ${variantName}`,
+    color: 0x5865f2,
+    fields: [
+      { name: "Fórmula", value: form, inline: true },
+      { name: "Dados rolados", value: rolls.length > 0 ? rolls.join(" + ") : "Sem dados", inline: true },
+      { name: "Resultado final", value: String(total), inline: true },
+      { name: "Elemento", value: element || "Não definido", inline: true },
+      { name: "Círculo", value: `${circle}º`, inline: true },
+    ],
+    timestamp: new Date().toISOString(),
+  }, fetchImplementation);
 }

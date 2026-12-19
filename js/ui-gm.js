@@ -358,6 +358,16 @@ function formatRoll(payload) {
   if (payload.critical === true) {
     description += ` · CRÍTICO! dano base x${numberOr(payload.criticalMultiplier, 2)}`;
   }
+  if (isRecord(payload.ritual)) {
+    const ritual = payload.ritual;
+    description += ` · ${ritual.variant} ${ritual.formula}`;
+    if (typeof ritual.element === "string" && ritual.element) {
+      description += ` · ${ritual.element}`;
+    }
+    if (typeof ritual.circle === "number") {
+      description += ` · ${ritual.circle}º círculo`;
+    }
+  }
   if (isRecord(payload.damage)) {
     const damage = payload.damage;
     if (isRecord(damage.base)) {
@@ -381,7 +391,12 @@ function formatRoll(payload) {
       const damageRolls = Array.isArray(damage.rolls) ? damage.rolls.join(" + ") : "";
       description += ` · Dano ${damage.diceCount}d${damage.dieSides} [${damageRolls}] = ${numberOr(damage.total)}`;
     }
-  } else if (typeof payload.diceCount === "number" && typeof payload.dieSides === "number") {
+  } else if (
+    !isRecord(payload.ritual) &&
+    typeof payload.diceCount === "number" &&
+    typeof payload.dieSides === "number" &&
+    payload.diceCount > 0
+  ) {
     description += ` · ${payload.diceCount}d${payload.dieSides}`;
   }
   return description;

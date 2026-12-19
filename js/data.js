@@ -41,6 +41,37 @@ export const SKILLS = freezeRecords([
   { id: "vontade", nome: "Vontade", atributoBase: "PRE", exigeTreino: false },
 ]);
 
+export const RITUAL_ELEMENTS = freezeRecords([
+  { id: "conhecimento", nome: "Conhecimento" },
+  { id: "sangue", nome: "Sangue" },
+  { id: "morte", nome: "Morte" },
+  { id: "energia", nome: "Energia" },
+  { id: "medo", nome: "Medo" },
+]);
+
+export const RITUAL_EXECUTIONS = Object.freeze([
+  "Padrão",
+  "Movimento",
+  "Completa",
+  "Reação",
+  "Livre",
+]);
+
+export const RITUAL_RANGES = Object.freeze([
+  "Pessoal",
+  "Toque",
+  "Curto",
+  "Médio",
+  "Longo",
+  "Extremo",
+]);
+
+export const RITUAL_DURATIONS = Object.freeze([
+  "Instantânea",
+  "Cena",
+  "Sustentada",
+]);
+
 export const CLASSES = freezeRecords([
   {
     id: "combatente",

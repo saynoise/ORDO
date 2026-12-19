@@ -11,7 +11,10 @@ import {
   rollAttackDamage,
   rollTest,
 } from "../js/dice.js";
-import { sendRollToDiscord } from "../js/discord.js";
+import {
+  sendRollToDiscord,
+  sendRitualRollToDiscord,
+} from "../js/discord.js";
 import { connectToGM, generateRoomCode, initGM } from "../js/sync.js";
 
 const baseSheet = {
@@ -260,6 +263,29 @@ test("webhook inclui dano e aviso de acerto crítico", async () => {
   assert.equal(payload.embeds[0].fields.find((field) => field.name === "Dano total").value, "18");
 });
 
+test("webhook publica a rolagem da versão de ritual", async () => {
+  let payload;
+  await sendRitualRollToDiscord({
+    webhookUrl: "https://discord.com/api/webhooks/123456/token",
+    agentName: "Agente",
+    ritualName: "Chamas do Caos",
+    variant: "Discente",
+    element: "Energia",
+    circle: 2,
+    formula: "2d6",
+    rolls: [3, 5],
+    total: 8,
+  }, async (_url, options) => {
+    payload = JSON.parse(options.body);
+    return { ok: true, status: 204 };
+  });
+
+  assert.equal(payload.embeds[0].description, "Agente — Chamas do Caos · Discente");
+  assert.equal(payload.embeds[0].fields.find((field) => field.name === "Fórmula").value, "2d6");
+  assert.equal(payload.embeds[0].fields.find((field) => field.name === "Resultado final").value, "8");
+  assert.equal(payload.embeds[0].fields.find((field) => field.name === "Elemento").value, "Energia");
+});
+
 test("sync.js gera código de sala e recebe fichas, rolagens e desconexões", () => {
   const peer = new FakePeer("ORDO1234");
   const sheetUpdates = [];
@@ -459,6 +485,30 @@ test("state.js migra, persiste, alterna, duplica, exclui e importa fichas", asyn
   assert.deepEqual(
     JSON.parse(values.get(storageKey)).sheets[importedId].attacks,
     [attack],
+  );
+  const ritual = {
+    id: "ritual-1",
+    name: "Chamas do Caos",
+    element: "energia",
+    circle: 2,
+    execution: "Padrão",
+    range: "Curto",
+    area: "",
+    target: "Uma criatura",
+    duration: "Instantânea",
+    effect: "Causa dano de energia.",
+    resistance: "Reflexos reduz à metade",
+    rolls: {
+      normal: { formula: "2d6", diceCount: 2, dieSides: 6 },
+      discente: { formula: "", diceCount: 0, dieSides: 6 },
+      verdadeiro: { formula: "", diceCount: 0, dieSides: 6 },
+    },
+  };
+  state.setState({ rituals: [ritual] });
+  assert.deepEqual(state.getState().rituals, [ritual]);
+  assert.deepEqual(
+    JSON.parse(values.get(storageKey)).sheets[importedId].rituals,
+    [ritual],
   );
 
   const previousState = state.getState();
