@@ -1,6 +1,6 @@
 # ORDO — Ficha digital de agente
 
-**Versão atual: 1.10.0**
+**Versão atual: 1.10.1**
 
 Ficha web estática para organizar personagens de **Ordem Paranormal RPG**. O projeto usa HTML, CSS e JavaScript nativo, sem etapa de build ou servidor de aplicação.
 
@@ -30,6 +30,11 @@ Ficha web estática para organizar personagens de **Ordem Paranormal RPG**. O pr
 - Sincronização P2P opcional em tempo real com o Painel do Mestre, usando PeerJS/WebRTC.
 - Painel do Mestre com cards de agentes, condições, recursos, defesas, inspeção de ficha e log de rolagens.
 - Layout responsivo com tema escuro.
+
+## Acessar no GitHub Pages
+
+- [Ficha do jogador](https://saynoise.github.io/ORDO/)
+- [Painel do Mestre](https://saynoise.github.io/ORDO/mestre.html)
 
 ## Como executar
 
