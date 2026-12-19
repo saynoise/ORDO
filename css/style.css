@@ -1381,6 +1381,10 @@ progress::-moz-progress-bar {
   gap: 7px;
 }
 
+#panel-combat .creation-toggle {
+  margin-top: 7px;
+}
+
 .combat-stat {
   padding: 11px;
 }
