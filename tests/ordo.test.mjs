@@ -126,43 +126,81 @@ test("atributo zero rola dois dados, escolhe o menor e aplica o bônus", () => {
   });
 });
 
-test("state.js salva, carrega, reseta e importa JSON", async () => {
+test("state.js migra, persiste, alterna, duplica, exclui e importa fichas", async () => {
   const values = new Map();
+  const storageKey = "ordo.character-sheet";
+  const legacySheet = {
+    agentName: "Ada",
+    classId: "combatente",
+    nex: 5,
+    skills: { fortitude: { training: "trained", otherBonus: 2 } },
+    extraField: { preserved: true },
+  };
+  values.set(storageKey, JSON.stringify(legacySheet));
+
   globalThis.localStorage = {
     getItem: (key) => values.get(key) ?? null,
     setItem: (key, value) => values.set(key, String(value)),
     removeItem: (key) => values.delete(key),
     clear: () => values.clear(),
   };
-  const storageKey = "ordo.character-sheet";
   const state = await import("../js/state.js");
 
-  assert.deepEqual(state.getState(), {});
-
-  state.replaceState({ agentName: "Ada", nex: 10 });
-  assert.deepEqual(state.getState(), { agentName: "Ada", nex: 10 });
+  const legacyId = state.getActiveSheetId();
+  assert.equal(typeof legacyId, "string");
+  assert.deepEqual(state.getState(), legacySheet);
   assert.deepEqual(JSON.parse(values.get(storageKey)), {
-    agentName: "Ada",
-    nex: 10,
+    activeId: legacyId,
+    sheets: { [legacyId]: legacySheet },
   });
+  assert.deepEqual(state.listSheets(), [
+    { id: legacyId, name: "Ada", classId: "combatente", nex: 5 },
+  ]);
 
   state.setState({ nex: 15 });
-  assert.deepEqual(state.getState(), { agentName: "Ada", nex: 15 });
+  assert.equal(state.getState().nex, 15);
+  assert.equal(state.getState().extraField.preserved, true);
 
-  values.set(storageKey, JSON.stringify({ agentName: "Íris", nex: 20 }));
-  assert.deepEqual(state.loadState(), { agentName: "Íris", nex: 20 });
+  const secondId = state.createSheet({
+    agentName: "Lia",
+    classId: "ocultista",
+    nex: 25,
+  });
+  assert.notEqual(secondId, legacyId);
+  assert.equal(state.getActiveSheetId(), secondId);
+  assert.deepEqual(state.listSheets(), [
+    { id: legacyId, name: "Ada", classId: "combatente", nex: 15 },
+    { id: secondId, name: "Lia", classId: "ocultista", nex: 25 },
+  ]);
 
-  state.replaceState({});
-  assert.deepEqual(state.getState(), {});
-  values.delete(storageKey);
-  assert.deepEqual(state.loadState(), {});
+  state.switchSheet(legacyId);
+  assert.equal(state.getState().agentName, "Ada");
+  const duplicateId = state.duplicateSheet();
+  assert.notEqual(duplicateId, legacyId);
+  assert.deepEqual(state.getState(), { ...legacySheet, nex: 15 });
+  state.setState({ agentName: "Cópia" });
+  state.switchSheet(legacyId);
+  assert.equal(state.getState().agentName, "Ada");
+
+  state.deleteSheet(duplicateId);
+  assert.equal(state.getActiveSheetId(), legacyId);
+  state.deleteSheet(secondId);
+  assert.equal(state.listSheets().length, 1);
+  assert.throws(() => state.deleteSheet(legacyId), RangeError);
+  assert.equal(state.listSheets().length, 1);
 
   state.importState(JSON.stringify({ agentName: "Mara", nex: 5 }));
-  assert.deepEqual(state.getState(), { agentName: "Mara", nex: 5 });
-  assert.deepEqual(JSON.parse(values.get(storageKey)), {
-    agentName: "Mara",
-    nex: 5,
-  });
+  const importedId = state.getActiveSheetId();
+  assert.notEqual(importedId, legacyId);
+  assert.equal(state.getState().agentName, "Mara");
+  assert.equal(state.listSheets().length, 2);
+  state.switchSheet(legacyId);
+  assert.equal(state.getState().agentName, "Ada");
+  state.switchSheet(importedId);
+
+  const loadedState = state.loadState();
+  assert.deepEqual(loadedState, state.getState());
+  assert.equal(state.getActiveSheetId(), importedId);
 
   const previousState = state.getState();
   const previousStorage = values.get(storageKey);

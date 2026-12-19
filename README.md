@@ -1,6 +1,6 @@
 # ORDO — Ficha digital de agente
 
-**Versão atual: 1.8.0**
+**Versão atual: 1.9.0**
 
 Ficha web estática para organizar personagens de **Ordem Paranormal RPG**. O projeto usa HTML, CSS e JavaScript nativo, sem etapa de build ou servidor de aplicação.
 
@@ -9,6 +9,7 @@ Ficha web estática para organizar personagens de **Ordem Paranormal RPG**. O pr
 ## Recursos
 
 - Cadastro de agente, classe, trilha, NEX e atributos.
+- Múltiplas fichas locais com alternância, criação, duplicação, exclusão protegida e migração automática do formato anterior.
 - Registro do nome do jogador, origem do agente e nome da campanha.
 - Atributos editáveis com bloqueio e rolagem direta ao clicar quando bloqueados.
 - Acompanhamento de PV, PE e SAN, com resumo de defesa, bloqueio, esquiva e outros valores derivados.
@@ -44,7 +45,7 @@ O projeto também pode ser publicado no GitHub Pages configurando a branch `main
 
 ## Dados e privacidade
 
-A ficha é salva no `localStorage` do navegador e não é enviada a um servidor do ORDO. Os dados não são sincronizados entre navegadores ou dispositivos; exporte um JSON para manter um backup ou transferir a ficha.
+As fichas são salvas no `localStorage` do navegador e não são enviadas a um servidor do ORDO. Os dados não são sincronizados entre navegadores ou dispositivos; exporte um JSON para manter um backup ou transferir uma ficha.
 
 A URL do webhook do Discord é mantida apenas durante a sessão da página e não é incluída no JSON exportado. Quando configurado, o webhook recebe os resultados das rolagens. Use uma URL privada e não a compartilhe.
 
@@ -53,7 +54,7 @@ A URL do webhook do Discord é mantida apenas durante a sessão da página e nã
 - `index.html`: interface da ficha.
 - `css/style.css`: estilos e comportamento responsivo.
 - `js/data.js`: catálogos de atributos, perícias, classes e graus de treinamento.
-- `js/state.js`: estado da ficha, persistência local e importação/exportação JSON.
+- `js/state.js`: múltiplas fichas, persistência local com migração e importação/exportação JSON.
 - `js/rules.js`: cálculos de perícias, recursos máximos, defesa, bloqueio, esquiva, deslocamento, carga e limite de PE por turno.
 - `js/dice.js`: rolagens de testes e seleção do dado.
 - `js/discord.js`: validação do webhook e envio de resultados ao Discord.

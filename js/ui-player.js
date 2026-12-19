@@ -18,11 +18,17 @@ import {
 } from "./dice.js";
 import { sendRollToDiscord, validateDiscordWebhookUrl } from "./discord.js";
 import {
+  createSheet,
+  deleteSheet,
+  duplicateSheet,
   exportState,
+  getActiveSheetId,
   getState,
   importState,
+  listSheets,
   replaceState,
   setState,
+  switchSheet,
   subscribe,
 } from "./state.js";
 
@@ -102,6 +108,8 @@ const importFile = document.querySelector("#import-file");
 const webhookDialog = document.querySelector("#webhook-dialog");
 const webhookForm = document.querySelector("#webhook-form");
 const webhookInput = document.querySelector("#webhook-url");
+const sheetSelect = document.querySelector("#sheet-select");
+const sheetDeleteButton = document.querySelector("#sheet-delete");
 
 let discordWebhookUrl = "";
 let queuedToast = null;
@@ -986,7 +994,28 @@ function updateAttributeEditMode() {
   }
 }
 
+function renderSheetSwitcher() {
+  const sheets = listSheets();
+  sheetSelect.replaceChildren(
+    ...sheets.map((sheet, index) => {
+      const option = createElement("option", "");
+      const agentName = sheet.name.trim() || `Agente ${index + 1}`;
+      const agentClass = CLASSES.find(({ id }) => id === sheet.classId)?.nome ??
+        sheet.classId ??
+        "Classe não definida";
+      const nex = Number.isFinite(sheet.nex) ? ` · NEX ${sheet.nex}%` : "";
+      option.value = sheet.id;
+      option.textContent = `${agentName} · ${agentClass}${nex}`;
+      option.title = `ID ${sheet.id}`;
+      return option;
+    }),
+  );
+  sheetSelect.value = getActiveSheetId() ?? "";
+  sheetDeleteButton.disabled = sheets.length <= 1;
+}
+
 function render(sheet = getState()) {
+  renderSheetSwitcher();
   document.querySelector("#agent-name").value = sheet.agentName;
   document.querySelector("#agent-heading").textContent =
     sheet.agentName.trim() || "Agente";
@@ -1821,6 +1850,57 @@ function safeFileName(value) {
   return slug || "agente";
 }
 
+function bindSheetControls() {
+  sheetSelect.addEventListener("change", () => {
+    try {
+      switchSheet(sheetSelect.value);
+      showToast("Ficha selecionada.");
+    } catch (error) {
+      showToast(`Não foi possível trocar de ficha: ${describeError(error)}`, "error");
+      render();
+    }
+  });
+
+  document.querySelector("#sheet-new").addEventListener("click", () => {
+    try {
+      createSheet(normalizeSheet({}));
+      showToast("Nova ficha criada.");
+    } catch (error) {
+      showToast(`Não foi possível criar a ficha: ${describeError(error)}`, "error");
+    }
+  });
+
+  document.querySelector("#sheet-duplicate").addEventListener("click", () => {
+    try {
+      duplicateSheet();
+      showToast("Ficha duplicada.");
+    } catch (error) {
+      showToast(`Não foi possível duplicar a ficha: ${describeError(error)}`, "error");
+    }
+  });
+
+  sheetDeleteButton.addEventListener("click", () => {
+    const activeId = getActiveSheetId();
+    const sheets = listSheets();
+    const activeSheetSummary = sheets.find(({ id }) => id === activeId);
+    if (!activeSheetSummary || sheets.length <= 1) {
+      showToast("É necessário manter pelo menos uma ficha.", "error");
+      return;
+    }
+    const name = activeSheetSummary.name.trim() || "Agente sem nome";
+    if (!window.confirm(`Excluir a ficha "${name}"? Essa ação não pode ser desfeita.`)) {
+      return;
+    }
+
+    try {
+      deleteSheet(activeId);
+      showToast("Ficha excluída.");
+    } catch (error) {
+      showToast(`Não foi possível excluir a ficha: ${describeError(error)}`, "error");
+    }
+  });
+}
+
 function bindJsonActions() {
   document.querySelector("#export-json").addEventListener("click", () => {
     try {
@@ -1852,8 +1932,11 @@ function bindJsonActions() {
     try {
       const parsed = JSON.parse(await file.text());
       const normalized = normalizeSheet(parsed);
+      if (!window.confirm("Importar este JSON como uma nova ficha? A ficha atual será mantida.")) {
+        return;
+      }
       importState(JSON.stringify(normalized));
-      showToast("Ficha importada e salva localmente.");
+      showToast("Ficha importada como uma nova ficha.");
     } catch (error) {
       showToast(`Não foi possível importar: ${describeError(error)}`, "error");
     } finally {
@@ -1896,8 +1979,12 @@ function bindWebhook() {
 }
 
 function initialize() {
-  const normalized = normalizeSheet(getState());
-  replaceState(normalized);
+  if (listSheets().length === 0) {
+    createSheet(normalizeSheet({}));
+  } else {
+    replaceState(normalizeSheet(getState()));
+  }
+  const normalized = getState();
   buildStaticControls();
   bindAgentControls();
   bindPhotoControls();
@@ -1909,6 +1996,7 @@ function initialize() {
   bindRituals();
   bindAbilities();
   bindInventory();
+  bindSheetControls();
   bindJsonActions();
   bindWebhook();
   subscribe(render);

@@ -253,6 +253,69 @@ a:focus-visible {
   gap: 7px;
 }
 
+.sheet-menu {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.sheet-menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.sheet-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.sheet-menu[open] > summary {
+  border-color: var(--line-strong);
+  background: var(--panel-hover);
+}
+
+.sheet-menu-panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  right: 0;
+  display: grid;
+  width: min(320px, calc(100vw - 24px));
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--panel-raised);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 45%);
+}
+
+.sheet-menu-panel .field > span {
+  font-size: 8px;
+}
+
+.sheet-menu-panel .field select {
+  height: 34px;
+}
+
+.sheet-menu-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sheet-menu-actions .button {
+  min-height: 31px;
+  padding: 0 6px;
+  font-size: 9px;
+}
+
+.sheet-menu-actions #sheet-delete {
+  color: #ff8791;
+}
+
+.sheet-menu-actions #sheet-delete:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .button {
   display: inline-flex;
   min-height: 36px;
@@ -1954,6 +2017,7 @@ progress::-moz-progress-bar {
   }
 
   .topbar-actions {
+    flex-wrap: wrap;
     order: 3;
     width: 100%;
     margin: 0;

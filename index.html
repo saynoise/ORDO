@@ -61,6 +61,20 @@
       </div>
 
       <div class="topbar-actions">
+        <details id="sheet-menu" class="sheet-menu">
+          <summary class="button button-subtle sheet-menu-toggle">Fichas <span aria-hidden="true">⌄</span></summary>
+          <div class="sheet-menu-panel">
+            <label class="field">
+              <span>Ficha ativa</span>
+              <select id="sheet-select" aria-label="Selecionar ficha"></select>
+            </label>
+            <div class="sheet-menu-actions">
+              <button id="sheet-new" class="button button-subtle" type="button">Nova</button>
+              <button id="sheet-duplicate" class="button button-subtle" type="button">Duplicar</button>
+              <button id="sheet-delete" class="button button-subtle" type="button">Excluir</button>
+            </div>
+          </div>
+        </details>
         <button id="webhook-open" class="button button-subtle" type="button">
           <span class="button-indicator" aria-hidden="true"></span>
           Webhook Discord
