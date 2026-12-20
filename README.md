@@ -1,6 +1,6 @@
 # ORDO — Ficha digital de agente
 
-**Versão atual: 1.14.0**
+**Versão atual: 1.14.3**
 
 Ficha web estática para organizar personagens de **Ordem Paranormal RPG**. O projeto usa HTML, CSS e JavaScript nativo, sem etapa de build ou servidor de aplicação.
 
@@ -87,7 +87,7 @@ A URL do webhook do Discord é mantida apenas durante a sessão da página e nã
 - `js/ui-player.js`: renderização da interface e interação com o jogador.
 - `js/ui-gm.js`: painel, cards de agentes e log de rolagens do Mestre.
 - `mestre.html`: interface do Painel do Mestre.
-- `assets/figma/`: ícones, ilustração e retrato usados pela interface do jogador.
+- `assets/figma/`: ícones e recursos gráficos usados pelas interfaces.
 
 ## Versionamento
 

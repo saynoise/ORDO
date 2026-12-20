@@ -2926,9 +2926,7 @@ progress::-moz-progress-bar {
 }
 
 .gm-page .dossier-eyebrow,
-.gm-page .dossier-reference,
-.gm-page .dossier-classification p,
-.gm-page .dossier-classification span {
+.gm-page .dossier-reference {
   font-family: "JetBrains Mono", monospace;
   font-weight: 500;
   line-height: 1.2;
@@ -2962,28 +2960,6 @@ progress::-moz-progress-bar {
   flex: 0 0 auto;
   align-items: center;
   gap: 28px;
-}
-
-.gm-page .dossier-classification {
-  display: grid;
-  gap: 6px;
-}
-
-.gm-page .dossier-classification span {
-  width: max-content;
-  padding: 4px 10px;
-  border: 1px solid #653040;
-  background: #24131b;
-  color: #f2f0f2;
-  font-size: 10px;
-  letter-spacing: 1.6px;
-}
-
-.gm-page .dossier-classification p {
-  margin: 0;
-  color: #a0a4b0;
-  font-size: 10px;
-  letter-spacing: 1px;
 }
 
 .gm-page .dossier-seal > img {
@@ -3224,8 +3200,6 @@ progress::-moz-progress-bar {
 
 .player-page .dossier-eyebrow,
 .player-page .dossier-reference,
-.player-page .dossier-classification p,
-.player-page .dossier-classification span,
 .player-page .player-footer {
   font-family: "JetBrains Mono", monospace;
   font-weight: 500;
@@ -3256,39 +3230,11 @@ progress::-moz-progress-bar {
   letter-spacing: 1px;
 }
 
-.player-page .dossier-seal {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 28px;
-}
-
-.player-page .dossier-classification {
-  display: grid;
-  gap: 6px;
-}
-
-.player-page .dossier-classification span {
-  width: max-content;
-  padding: 4px 10px;
-  border: 1px solid #653040;
-  background: #24131b;
-  color: #ff6a88;
-  font-size: 10px;
-  letter-spacing: 1.6px;
-}
-
-.player-page .dossier-classification p {
-  margin: 0;
-  color: #a0a4b0;
-  font-size: 10px;
-  letter-spacing: 1px;
-}
-
-.player-page .dossier-seal > img {
+.player-page .dossier-radar {
   display: block;
   width: 190px;
   height: 112px;
+  flex: 0 0 auto;
   object-fit: contain;
 }
 
@@ -3386,9 +3332,11 @@ progress::-moz-progress-bar {
 }
 
 .player-page .photo-placeholder {
-  background: #171923 url("../assets/figma/gugenryu-portrait.png") center / cover no-repeat;
-  color: transparent;
-  font-size: 0;
+  background: #171923;
+  color: #858999;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 22px;
+  font-weight: 600;
 }
 
 .player-page .agent-photo {
@@ -4478,7 +4426,7 @@ progress::-moz-progress-bar {
     grid-row: auto;
   }
 
-  .player-page .dossier-seal > img {
+  .player-page .dossier-radar {
     display: none;
   }
 
@@ -4569,15 +4517,6 @@ progress::-moz-progress-bar {
     display: none;
   }
 
-  .gm-page .dossier-classification span,
-  .gm-page .dossier-classification p {
-    font-size: 8px;
-  }
-
-  .gm-page .dossier-classification span {
-    padding: 4px 6px;
-  }
-
   .gm-page .gm-workspace {
     grid-template-columns: minmax(0, 1fr);
     padding: 12px 12px 32px;
@@ -4631,23 +4570,6 @@ progress::-moz-progress-bar {
   .player-page .dossier-eyebrow,
   .player-page .dossier-reference {
     font-size: 8px;
-  }
-
-  .player-page .dossier-seal {
-    gap: 0;
-  }
-
-  .player-page .dossier-seal > img {
-    display: none;
-  }
-
-  .player-page .dossier-classification span,
-  .player-page .dossier-classification p {
-    font-size: 8px;
-  }
-
-  .player-page .dossier-classification span {
-    padding: 4px 6px;
   }
 
   .player-page .agent-profile {
