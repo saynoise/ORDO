@@ -17,6 +17,7 @@ import {
 } from "../js/discord.js";
 import { connectToGM, generateRoomCode, initGM } from "../js/sync.js";
 import {
+  clearRollHistory,
   loadRollHistory,
   MAX_ROLL_HISTORY_ENTRIES,
   PLAYER_ROLL_HISTORY_KEY_PREFIX,
@@ -448,6 +449,37 @@ test("roll-history.js mantém históricos separados por ficha do jogador", () =>
 
   assert.deepEqual(loadRollHistory(storage, firstSheetKey), [firstRoll]);
   assert.deepEqual(loadRollHistory(storage, secondSheetKey), []);
+});
+
+test("roll-history.js limpa cada registro sem afetar os outros", () => {
+  const values = new Map();
+  const storage = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: (key) => values.delete(key),
+  };
+  const playerSheetKey = `${PLAYER_ROLL_HISTORY_KEY_PREFIX}sheet-1`;
+  const masterRoll = {
+    testName: "Fortitude",
+    timestamp: "2026-01-01T10:00:00.000Z",
+  };
+  const playerRoll = {
+    testName: "Reflexos",
+    summary: "d20 12 = 12",
+    timestamp: "2026-01-01T10:05:00.000Z",
+  };
+
+  saveRollHistory([masterRoll], storage);
+  saveRollHistory([playerRoll], storage, playerSheetKey);
+
+  clearRollHistory(storage);
+  assert.deepEqual(loadRollHistory(storage), []);
+  assert.deepEqual(loadRollHistory(storage, playerSheetKey), [playerRoll]);
+
+  saveRollHistory([masterRoll], storage);
+  clearRollHistory(storage, playerSheetKey);
+  assert.deepEqual(loadRollHistory(storage), [masterRoll]);
+  assert.deepEqual(loadRollHistory(storage, playerSheetKey), []);
 });
 
 test("state.js migra, persiste, alterna, duplica, exclui e importa fichas", async () => {

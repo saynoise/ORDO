@@ -2394,6 +2394,18 @@ progress::-moz-progress-bar {
   font-size: 10px;
 }
 
+.gm-roll-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.gm-page .gm-roll-clear {
+  min-height: 26px;
+  padding: 0 8px;
+  font-size: 9px;
+}
+
 .gm-roll-log {
   display: grid;
   max-height: calc(100vh - 210px);
@@ -4266,6 +4278,24 @@ progress::-moz-progress-bar {
   letter-spacing: 0.65px;
 }
 
+.player-page .roll-history-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.player-page .roll-history-actions .eyebrow {
+  color: #9297a8;
+  font-size: 9px;
+  letter-spacing: 0.65px;
+}
+
+.player-page .roll-history-clear {
+  min-height: 25px;
+  padding: 0 7px;
+  font-size: 8px;
+}
+
 .player-page .roll-history-panel h2 {
   margin: 17px 0 10px;
   color: #f2f0f2;
@@ -4365,16 +4395,26 @@ progress::-moz-progress-bar {
 
 @media (max-width: 920px) {
   .player-page .player-topbar {
-    flex-wrap: wrap;
-    gap: 8px 16px;
-    padding-block: 9px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 10px;
+    padding: 10px clamp(12px, 4vw, 24px);
+  }
+
+  .player-page .topbar-identity {
+    width: 100%;
+    min-width: 0;
   }
 
   .player-page .topbar-actions {
     display: grid;
-    flex: 1 0 100%;
+    flex: none;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    order: 0;
+    gap: 8px;
+    width: 100%;
+    margin: 0;
   }
 
   .player-page .topbar-actions > details,
@@ -4385,7 +4425,14 @@ progress::-moz-progress-bar {
 
   .player-page .topbar-actions .button,
   .player-page .topbar-actions .sheet-menu > summary {
+    min-height: 40px;
     justify-content: center;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .player-page .skills-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .player-page .workspace {
@@ -4462,6 +4509,13 @@ progress::-moz-progress-bar {
 }
 
 @media (max-width: 680px) {
+  .player-page #sheet-menu > .sheet-menu-panel {
+    right: auto;
+    left: 0;
+    box-sizing: border-box;
+    max-width: calc(100vw - 24px);
+  }
+
   .gm-page .gm-topbar {
     position: static;
     flex-wrap: wrap;
@@ -4536,20 +4590,57 @@ progress::-moz-progress-bar {
     width: 100%;
   }
 
+  .player-page .topbar-actions {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    justify-content: stretch;
+    gap: 6px;
+    width: 100%;
+    margin: 0;
+  }
+
+  .player-page .topbar-actions > details,
+  .player-page .topbar-actions > .button {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .player-page .topbar-actions .button,
+  .player-page .topbar-actions .sheet-menu > summary {
+    display: flex;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 38px;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding-inline: 6px;
+    font-size: 9px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .player-page #sync-open {
+    flex-wrap: nowrap;
+    padding-block: 0;
+  }
+
+  .player-page .topbar-actions .button-icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .player-page .topbar-actions .sheet-menu > summary > span[aria-hidden="true"] {
+    display: none;
+  }
+
   .player-page .active-sheet-summary {
     font-size: 9px;
   }
 
   .player-page .active-sheet-summary::before {
     margin-right: 6px;
-  }
-
-  .player-page .topbar-actions .button,
-  .player-page .topbar-actions .sheet-menu > summary {
-    min-height: 32px;
-    gap: 5px;
-    padding-inline: 5px;
-    font-size: 9px;
   }
 
   .player-page .webhook-status-group,
@@ -4607,60 +4698,129 @@ progress::-moz-progress-bar {
 
   .player-page .skills-table tbody {
     display: grid;
-    gap: 4px;
+    gap: 0;
   }
 
   .player-page .skills-table tbody .skill-row {
     display: grid;
     grid-template-areas:
-      "name attribute roll"
-      "training training total"
-      "other other total";
-    grid-template-columns: minmax(0, 1fr) minmax(74px, 0.8fr) 44px;
+      "name attribute training other total roll";
+    grid-template-columns:
+      minmax(0, 1fr)
+      25px
+      38px
+      32px
+      32px
+      28px;
     align-items: center;
-    gap: 2px 6px;
-    padding: 6px;
-    border: 1px solid #272b36;
-    border-radius: 3px;
-    background: #0f1117;
+    gap: 3px;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+    padding: 3px 4px;
+    border: 0;
+    border-bottom: 1px solid #272b36;
+    border-radius: 0;
+    background: transparent;
   }
 
   .player-page .skills-table tbody th,
   .player-page .skills-table tbody td {
-    padding: 3px 2px;
+    padding: 1px 0;
     border: 0;
   }
 
   .player-page .skill-name-cell {
     grid-area: name;
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .player-page .skill-name {
+    max-width: 100%;
+    gap: 2px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-align: left;
+    font-size: 9px;
+  }
+
+  .player-page .skill-name span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .player-page .skill-attribute {
     grid-area: attribute;
+    display: flex;
+    justify-content: center;
+    overflow: hidden;
+    font-size: 8px;
+    white-space: nowrap;
+  }
+
+  .player-page .skill-attribute::before,
+  .player-page .skill-training-cell::before,
+  .player-page .skill-other-cell::before,
+  .player-page .skill-total-cell::before {
+    display: none;
+    content: none;
   }
 
   .player-page .skill-training-cell {
-    display: grid;
+    display: block;
     grid-area: training;
-    grid-template-columns: 56px minmax(0, 1fr);
-    align-items: center;
-    gap: 7px;
+    min-width: 0;
+  }
+
+  .player-page .skill-training-cell select {
+    width: 100%;
+    min-width: 0;
+    height: 24px;
+    padding: 0 1px;
+    font-size: 8px;
+    text-align: center;
   }
 
   .player-page .skill-other-cell {
-    display: grid;
+    display: block;
     grid-area: other;
-    grid-template-columns: 56px minmax(0, 1fr);
-    align-items: center;
-    gap: 7px;
+    min-width: 0;
+  }
+
+  .player-page .skill-other-cell input {
+    height: 24px;
+    padding: 0 1px;
+    font-size: 8px;
   }
 
   .player-page .skill-total-cell {
     grid-area: total;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 0 !important;
+  }
+
+  .player-page .skill-total {
+    font-size: 10px;
   }
 
   .player-page .skill-roll-cell {
     grid-area: roll;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .player-page .roll-button {
+    width: 26px;
+    height: 24px;
+    font-size: 7px;
   }
 }
 
@@ -5115,6 +5275,17 @@ progress::-moz-progress-bar {
 
   .toast-persistent {
     min-height: 84px;
+  }
+}
+
+@media (max-width: 540px) {
+  .player-page .player-topbar {
+    gap: 6px;
+    padding: 8px 12px;
+  }
+
+  .player-page .topbar-identity {
+    gap: 8px;
   }
 }
 

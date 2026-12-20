@@ -6,6 +6,7 @@ import {
   calculateSkillBonus,
 } from "./rules.js";
 import {
+  clearRollHistory,
   loadRollHistory,
   MAX_ROLL_HISTORY_ENTRIES,
   saveRollHistory,
@@ -14,6 +15,7 @@ import { initGM } from "./sync.js";
 
 const cardsElement = document.querySelector("#gm-agent-cards");
 const rollLogElement = document.querySelector("#gm-roll-log");
+const rollClearButton = document.querySelector("#gm-roll-clear");
 const inspectDialog = document.querySelector("#gm-inspect-dialog");
 const inspectContent = document.querySelector("#gm-inspect-content");
 const inspectTitle = document.querySelector("#gm-inspect-title");
@@ -414,6 +416,7 @@ function formatRoll(payload) {
 
 function renderRollLog() {
   document.querySelector("#gm-roll-count").textContent = String(rollLog.length);
+  rollClearButton.disabled = rollLog.length === 0;
   if (rollLog.length === 0) {
     rollLogElement.replaceChildren(
       createElement("li", "gm-empty-state", "As rolagens da mesa aparecerão aqui."),
@@ -432,6 +435,25 @@ function renderRollLog() {
     );
     return item;
   }));
+}
+
+function clearRollLog() {
+  if (rollLog.length === 0) {
+    return;
+  }
+  if (!window.confirm("Limpar o histórico de rolagens deste Painel do Mestre? Isso não altera o histórico salvo na ficha do jogador.")) {
+    return;
+  }
+
+  try {
+    clearRollHistory();
+    rollLog = [];
+    renderRollLog();
+    showToast("Histórico de rolagens do Mestre limpo.");
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "Erro inesperado.";
+    showToast(`Não foi possível limpar o histórico de rolagens: ${detail}`, "error");
+  }
 }
 
 function handleRoll(payload) {
@@ -477,6 +499,8 @@ function updateRoomStatus({ state, roomId = "", connectedCount = 0, message = ""
 }
 
 function bindRoomControls() {
+  rollClearButton.addEventListener("click", clearRollLog);
+
   document.querySelector("#gm-open-room").addEventListener("click", () => {
     if (gmSession) {
       gmSession.close();

@@ -1,6 +1,6 @@
 # ORDO — Ficha digital de agente
 
-**Versão atual: 1.14.3**
+**Versão atual: 1.16.1**
 
 Ficha web estática para organizar personagens de **Ordem Paranormal RPG**. O projeto usa HTML, CSS e JavaScript nativo, sem etapa de build ou servidor de aplicação.
 
@@ -19,7 +19,7 @@ Ficha web estática para organizar personagens de **Ordem Paranormal RPG**. O pr
 - Edição direta dos valores atuais de PV, PE e SAN, com botão individual para restaurar cada recurso ao máximo.
 - Edição manual dos máximos de PV, PE e SAN.
 - Nome do agente exibido no painel de atributos.
-- Perícias em tabela compacta, com busca, treinamento destacado, bônus adicionais e rolagens pelo nome ou pelo botão.
+- Perícias em tabela compacta, com busca, treinamento destacado por bônus numérico, bônus adicionais e rolagens pelo nome ou pelo botão.
 - Abas de combate, habilidades, rituais e inventário em um painel de ação.
 - Formulários de criação nessas abas recolhidos até o jogador solicitar sua abertura.
 - Criação e edição de ataques com fórmula de dano, margem e multiplicador crítico, bônus, tipo, alcance, perícia, atributo de dano e danos extras.
@@ -35,9 +35,9 @@ Ficha web estática para organizar personagens de **Ordem Paranormal RPG**. O pr
 - Foto do personagem redimensionada e comprimida antes de ser salva.
 - Envio opcional das rolagens para um webhook do Discord.
 - Sincronização P2P opcional em tempo real com o Painel do Mestre, usando PeerJS/WebRTC.
-- Histórico local das últimas 30 rolagens da ficha ativa, incluindo perícias, atributos, ataques e rituais.
-- Painel do Mestre com cards de agentes, condições, recursos, defesas, inspeção de ficha e histórico local das últimas 30 rolagens recebidas.
-- Interface responsiva com capa de dossiê e grade de três colunas em telas amplas.
+- Histórico local das últimas 30 rolagens da ficha ativa, incluindo perícias, atributos, ataques e rituais, com limpeza independente.
+- Painel do Mestre com cards de agentes, condições, recursos, defesas, inspeção de ficha e histórico local das últimas 30 rolagens recebidas, com limpeza independente da ficha do jogador.
+- Interface responsiva com cabeçalho compacto, menu de fichas alinhado à tela e perícias em linhas compactas no mobile; capa de ficha e grade de três colunas em telas amplas.
 - Tema escuro com tipografia Inter, Space Grotesk e JetBrains Mono e recursos gráficos locais.
 
 ## Acessar no GitHub Pages
@@ -69,7 +69,7 @@ A ficha ativa é enviada ao conectar e após alterações; as rolagens são envi
 
 ## Dados e privacidade
 
-As fichas e as últimas 30 rolagens por ficha são salvas no `localStorage` do navegador. O Painel do Mestre também salva localmente as últimas 30 rolagens recebidas. Sem conexão com uma sala, os dados não são enviados pela sincronização; quando conectada, a ficha ativa e as rolagens são transmitidas ao Mestre por WebRTC. O serviço PeerJS é usado para sinalização da conexão. Exporte um JSON para manter um backup ou transferir uma ficha.
+As fichas e as últimas 30 rolagens por ficha são salvas no `localStorage` do navegador. O Painel do Mestre também salva localmente as últimas 30 rolagens recebidas. Os botões de limpeza atuam somente sobre o histórico local da respectiva interface e não apagam o registro da outra. Sem conexão com uma sala, os dados não são enviados pela sincronização; quando conectada, a ficha ativa e as rolagens são transmitidas ao Mestre por WebRTC. O serviço PeerJS é usado para sinalização da conexão. Exporte um JSON para manter um backup ou transferir uma ficha.
 
 A URL do webhook do Discord é mantida apenas durante a sessão da página e não é incluída no JSON exportado. Quando configurado, o webhook recebe os resultados das rolagens. Use uma URL privada e não a compartilhe.
 

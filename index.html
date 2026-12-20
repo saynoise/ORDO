@@ -81,10 +81,10 @@
       </div>
     </header>
 
-    <section class="dossier-cover" aria-label="Identificação do dossiê">
+    <section class="dossier-cover" aria-label="Identificação da ficha">
       <div class="dossier-copy">
         <p class="dossier-eyebrow">▰ ORDO REALITAS / ARQUIVO DE CAMPO</p>
-        <h1>Dossiê do agente</h1>
+        <h1>Ficha do agente</h1>
         <p class="dossier-reference">REGISTRO OR–024 / ORDEM PARANORMAL</p>
       </div>
       <img class="dossier-radar" src="assets/figma/dossier-radar.svg" alt="" aria-hidden="true">
@@ -393,7 +393,12 @@
         <section class="roll-history-panel" aria-label="Registro de rolagens">
           <div class="roll-history-index">
             <p class="eyebrow">06 // REGISTRO</p>
-            <p class="eyebrow">FICHA ATUAL</p>
+            <div class="roll-history-actions">
+              <p class="eyebrow">FICHA ATUAL</p>
+              <button id="roll-history-clear" class="button button-subtle roll-history-clear" type="button" disabled>
+                Limpar
+              </button>
+            </div>
           </div>
           <h2>Últimas rolagens</h2>
           <div class="roll-history-rule" aria-hidden="true"></div>

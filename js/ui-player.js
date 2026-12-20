@@ -34,6 +34,7 @@ import {
 } from "./discord.js";
 import { connectToGM } from "./sync.js";
 import {
+  clearRollHistory,
   loadRollHistory,
   MAX_ROLL_HISTORY_ENTRIES,
   PLAYER_ROLL_HISTORY_KEY_PREFIX,
@@ -141,6 +142,7 @@ const sheetSelect = document.querySelector("#sheet-select");
 const sheetDeleteButton = document.querySelector("#sheet-delete");
 const rollHistoryList = document.querySelector("#roll-history-list");
 const rollHistoryEmpty = document.querySelector("#roll-history-empty");
+const rollHistoryClearButton = document.querySelector("#roll-history-clear");
 
 let discordWebhookUrl = "";
 let masterSync = null;
@@ -960,13 +962,10 @@ function buildSkillRow(skill) {
   trainingSelect.setAttribute("aria-label", `Grau de treinamento: ${skill.nome}`);
   trainingSelect.title = "Grau de treinamento";
   for (const [training, bonus] of Object.entries(TRAINING_BONUS)) {
-    const option = createElement(
-      "option",
-      "",
-      `${bonus >= 0 ? "+" : ""}${bonus}`,
-    );
+    const label = `${bonus >= 0 ? "+" : ""}${bonus}`;
+    const option = createElement("option", "", label);
     option.value = training;
-    option.title = TRAINING_LABELS[training];
+    option.title = label;
     trainingSelect.append(option);
   }
   const trainingCell = createElement("td", "skill-training-cell");
@@ -1965,6 +1964,7 @@ function renderPlayerRollHistory() {
   }
 
   rollHistoryEmpty.hidden = playerRollHistory.length > 0;
+  rollHistoryClearButton.disabled = playerRollHistory.length === 0;
   rollHistoryList.replaceChildren(...playerRollHistory.map((entry) => {
     const item = createElement("li", "roll-history-entry");
     const time = new Date(entry.timestamp);
@@ -1999,6 +1999,27 @@ function recordPlayerRoll(testName, summary) {
   } catch (error) {
     showToast(
       `Rolagem feita, mas não foi possível salvar o histórico: ${describeError(error)}`,
+      "error",
+    );
+  }
+}
+
+function clearPlayerRollHistory() {
+  if (playerRollHistory.length === 0) {
+    return;
+  }
+  if (!window.confirm("Limpar o histórico desta ficha? Isso não altera o registro salvo no Painel do Mestre.")) {
+    return;
+  }
+
+  try {
+    clearRollHistory(localStorage, playerRollHistoryKey);
+    playerRollHistory = [];
+    renderPlayerRollHistory();
+    showToast("Histórico desta ficha limpo.");
+  } catch (error) {
+    showToast(
+      `Não foi possível limpar o histórico de rolagens: ${describeError(error)}`,
       "error",
     );
   }
@@ -3000,6 +3021,8 @@ function safeFileName(value) {
 }
 
 function bindSheetControls() {
+  rollHistoryClearButton.addEventListener("click", clearPlayerRollHistory);
+
   sheetSelect.addEventListener("change", () => {
     try {
       switchSheet(sheetSelect.value);

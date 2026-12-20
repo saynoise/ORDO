@@ -59,3 +59,17 @@ export function saveRollHistory(
 
   storage.setItem(storageKey, serializedHistory);
 }
+
+export function clearRollHistory(
+  storage = globalThis.localStorage,
+  storageKey = GM_STORAGE_KEY,
+) {
+  if (!storage || typeof storage.removeItem !== "function") {
+    throw new TypeError("Roll history storage is unavailable.");
+  }
+  if (typeof storageKey !== "string" || !storageKey.trim()) {
+    throw new TypeError("Roll history storage key must be a non-empty string.");
+  }
+
+  storage.removeItem(storageKey);
+}
