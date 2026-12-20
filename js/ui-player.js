@@ -34,6 +34,12 @@ import {
 } from "./discord.js";
 import { connectToGM } from "./sync.js";
 import {
+  loadRollHistory,
+  MAX_ROLL_HISTORY_ENTRIES,
+  PLAYER_ROLL_HISTORY_KEY_PREFIX,
+  saveRollHistory,
+} from "./roll-history.js";
+import {
   createSheet,
   deleteSheet,
   duplicateSheet,
@@ -133,9 +139,13 @@ const syncForm = document.querySelector("#sync-form");
 const syncRoomInput = document.querySelector("#sync-room-code");
 const sheetSelect = document.querySelector("#sheet-select");
 const sheetDeleteButton = document.querySelector("#sheet-delete");
+const rollHistoryList = document.querySelector("#roll-history-list");
+const rollHistoryEmpty = document.querySelector("#roll-history-empty");
 
 let discordWebhookUrl = "";
 let masterSync = null;
+let playerRollHistory = [];
+let playerRollHistoryKey = "";
 let queuedToast = null;
 let attributesEditing = false;
 let vitalBonusesEditing = false;
@@ -1818,6 +1828,7 @@ function renderSheetSwitcher() {
 
 function render(sheet = getState()) {
   renderSheetSwitcher();
+  renderPlayerRollHistory();
   const agentClass = CLASSES.find((entry) => entry.id === sheet.classId)?.nome ??
     "Classe desconhecida";
   document.querySelector("#active-sheet-summary").textContent =
@@ -1930,6 +1941,69 @@ function formatRoll(skill, result) {
   return `${skill.nome}: [${dice}] → ${result.selectedDie} ${result.bonus >= 0 ? "+" : ""}${result.bonus} = ${result.total}${natural}`;
 }
 
+function getPlayerRollHistoryKey() {
+  const sheetId = getActiveSheetId();
+  if (typeof sheetId !== "string" || !sheetId) {
+    throw new TypeError("A ficha ativa não possui um identificador válido.");
+  }
+  return `${PLAYER_ROLL_HISTORY_KEY_PREFIX}${encodeURIComponent(sheetId)}`;
+}
+
+function renderPlayerRollHistory() {
+  const nextKey = getPlayerRollHistoryKey();
+  if (nextKey !== playerRollHistoryKey) {
+    playerRollHistoryKey = nextKey;
+    try {
+      playerRollHistory = loadRollHistory(localStorage, playerRollHistoryKey);
+    } catch (error) {
+      playerRollHistory = [];
+      showToast(
+        `Não foi possível carregar o histórico de rolagens: ${describeError(error)}`,
+        "error",
+      );
+    }
+  }
+
+  rollHistoryEmpty.hidden = playerRollHistory.length > 0;
+  rollHistoryList.replaceChildren(...playerRollHistory.map((entry) => {
+    const item = createElement("li", "roll-history-entry");
+    const time = new Date(entry.timestamp);
+    const timeLabel = Number.isNaN(time.getTime())
+      ? "--:--"
+      : time.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    const timeElement = createElement("time", "", timeLabel);
+    if (!Number.isNaN(time.getTime())) {
+      timeElement.dateTime = time.toISOString();
+    }
+    item.append(
+      timeElement,
+      createElement("strong", "", entry.testName),
+      createElement("span", "", entry.summary),
+    );
+    return item;
+  }));
+}
+
+function recordPlayerRoll(testName, summary) {
+  const entry = {
+    testName,
+    summary,
+    timestamp: new Date().toISOString(),
+  };
+  playerRollHistory.unshift(entry);
+  playerRollHistory = playerRollHistory.slice(0, MAX_ROLL_HISTORY_ENTRIES);
+  renderPlayerRollHistory();
+
+  try {
+    saveRollHistory(playerRollHistory, localStorage, playerRollHistoryKey);
+  } catch (error) {
+    showToast(
+      `Rolagem feita, mas não foi possível salvar o histórico: ${describeError(error)}`,
+      "error",
+    );
+  }
+}
+
 function sendRollToMaster(testName, result, additional = {}) {
   if (!masterSync) {
     return;
@@ -1956,7 +2030,9 @@ async function handleRoll(skillId) {
 
   try {
     const result = rollSkillTest(getState(), skillId);
-    showRollToast(formatRoll(skill, result), result.natural20 ? "success" : "info");
+    const summary = formatRoll(skill, result);
+    showRollToast(summary, result.natural20 ? "success" : "info");
+    recordPlayerRoll(skill.nome, summary);
     sendRollToMaster(skill.nome, result);
     if (discordWebhookUrl) {
       try {
@@ -1991,10 +2067,10 @@ async function handleAttributeRoll(attributeId) {
     const result = rollTest(sheet.attributes[attributeId]);
     const dice = result.rolls.map((roll) => `d20 ${roll}`).join(" · ");
     const natural = result.natural20 ? " · 20 natural" : "";
-    showRollToast(
-      `${attribute.sigla}: [${dice}] → ${result.selectedDie} +0 = ${result.total}${natural}`,
-      result.natural20 ? "success" : "info",
-    );
+    const summary =
+      `${attribute.sigla}: [${dice}] → ${result.selectedDie} +0 = ${result.total}${natural}`;
+    showRollToast(summary, result.natural20 ? "success" : "info");
+    recordPlayerRoll(`Atributo ${attribute.sigla}`, summary);
     sendRollToMaster(`Atributo ${attribute.sigla}`, result);
 
     if (discordWebhookUrl) {
@@ -2067,10 +2143,10 @@ async function handleAttackRoll(attackId) {
         `Extra ${extra.damageType || "sem tipo"} ${extra.formula}${extra.rolls.length > 0 ? ` [${extra.rolls.join(" + ")}]` : ""} = ${extra.total}`,
       ),
     ].join(" · ");
-    showRollToast(
-      `${attack.name}\nResultado do ataque: ${testBreakdown}\n${critical ? `CRÍTICO! d20 natural ${highestNatural} (margem ${attack.criticalThreshold})` : "Sem crítico"}\nDano total: ${damage.total}\nDetalhes do dano: ${damageDetails}`,
-      critical ? "success" : "info",
-    );
+    const summary =
+      `${attack.name}\nResultado do ataque: ${testBreakdown}\n${critical ? `CRÍTICO! d20 natural ${highestNatural} (margem ${attack.criticalThreshold})` : "Sem crítico"}\nDano total: ${damage.total}\nDetalhes do dano: ${damageDetails}`;
+    showRollToast(summary, critical ? "success" : "info");
+    recordPlayerRoll(attack.name, summary);
     sendRollToMaster(attack.name, result, {
       critical,
       criticalThreshold: attack.criticalThreshold,
@@ -2773,10 +2849,10 @@ async function handleRitualRoll(ritualId, variantId) {
   try {
     const result = rollDamageFormula(dice.formula);
     const resultDetails = `${dice.formula}${result.rolls.length > 0 ? ` [${result.rolls.join(" + ")}]` : ""} = ${result.total}`;
-    showRollToast(
-      `${ritual.name} — ${variant.label}\n${ritual.element ? `${RITUAL_ELEMENTS.find((entry) => entry.id === ritual.element)?.nome} · ` : ""}${ritual.circle}º círculo\nResultado total: ${result.total}\nDetalhes da rolagem: ${resultDetails}`,
-      "info",
-    );
+    const summary =
+      `${ritual.name} — ${variant.label}\n${ritual.element ? `${RITUAL_ELEMENTS.find((entry) => entry.id === ritual.element)?.nome} · ` : ""}${ritual.circle}º círculo\nResultado total: ${result.total}\nDetalhes da rolagem: ${resultDetails}`;
+    showRollToast(summary, "info");
+    recordPlayerRoll(`${ritual.name} — ${variant.label}`, summary);
     sendRollToMaster(`${ritual.name} — ${variant.label}`, result, {
       formula: dice.formula,
       diceCount: result.diceCount,

@@ -1,6 +1,6 @@
 # ORDO — Ficha digital de agente
 
-**Versão atual: 1.12.0**
+**Versão atual: 1.14.0**
 
 Ficha web estática para organizar personagens de **Ordem Paranormal RPG**. O projeto usa HTML, CSS e JavaScript nativo, sem etapa de build ou servidor de aplicação.
 
@@ -35,7 +35,8 @@ Ficha web estática para organizar personagens de **Ordem Paranormal RPG**. O pr
 - Foto do personagem redimensionada e comprimida antes de ser salva.
 - Envio opcional das rolagens para um webhook do Discord.
 - Sincronização P2P opcional em tempo real com o Painel do Mestre, usando PeerJS/WebRTC.
-- Painel do Mestre com cards de agentes, condições, recursos, defesas, inspeção de ficha e log de rolagens.
+- Histórico local das últimas 30 rolagens da ficha ativa, incluindo perícias, atributos, ataques e rituais.
+- Painel do Mestre com cards de agentes, condições, recursos, defesas, inspeção de ficha e histórico local das últimas 30 rolagens recebidas.
 - Interface responsiva com capa de dossiê e grade de três colunas em telas amplas.
 - Tema escuro com tipografia Inter, Space Grotesk e JetBrains Mono e recursos gráficos locais.
 
@@ -64,11 +65,11 @@ O projeto também pode ser publicado no GitHub Pages configurando a branch `main
 2. Compartilhe o código exibido com os jogadores.
 3. Na ficha do jogador, clique em **Conectar ao Mestre** e informe esse código.
 
-A ficha ativa é enviada ao conectar e após alterações; as rolagens são enviadas somente enquanto houver conexão. A ficha continua sendo salva localmente e funciona offline. A conexão usa o serviço de sinalização do PeerJS para estabelecer um canal WebRTC direto; qualquer pessoa com o código da sala pode tentar entrar, então compartilhe-o apenas com a mesa.
+A ficha ativa é enviada ao conectar e após alterações; as rolagens são enviadas somente enquanto houver conexão. O Painel do Mestre mantém as últimas 30 rolagens recebidas no armazenamento local do navegador, inclusive ao fechar a sala ou recarregar a página. A ficha continua sendo salva localmente e funciona offline. A conexão usa o serviço de sinalização do PeerJS para estabelecer um canal WebRTC direto; qualquer pessoa com o código da sala pode tentar entrar, então compartilhe-o apenas com a mesa.
 
 ## Dados e privacidade
 
-As fichas são salvas no `localStorage` do navegador. Sem conexão com uma sala, os dados não são enviados pela sincronização; quando conectada, a ficha ativa e as rolagens são transmitidas ao Mestre por WebRTC. O serviço PeerJS é usado para sinalização da conexão. Exporte um JSON para manter um backup ou transferir uma ficha.
+As fichas e as últimas 30 rolagens por ficha são salvas no `localStorage` do navegador. O Painel do Mestre também salva localmente as últimas 30 rolagens recebidas. Sem conexão com uma sala, os dados não são enviados pela sincronização; quando conectada, a ficha ativa e as rolagens são transmitidas ao Mestre por WebRTC. O serviço PeerJS é usado para sinalização da conexão. Exporte um JSON para manter um backup ou transferir uma ficha.
 
 A URL do webhook do Discord é mantida apenas durante a sessão da página e não é incluída no JSON exportado. Quando configurado, o webhook recebe os resultados das rolagens. Use uma URL privada e não a compartilhe.
 
@@ -82,6 +83,7 @@ A URL do webhook do Discord é mantida apenas durante a sessão da página e nã
 - `js/dice.js`: rolagens de testes, interpretação de fórmulas de dano e aplicação de multiplicadores críticos.
 - `js/discord.js`: validação do webhook e envio de resultados ao Discord.
 - `js/sync.js`: conexão PeerJS/WebRTC entre jogador e Mestre.
+- `js/roll-history.js`: persistência local dos históricos de rolagens do jogador e do Mestre.
 - `js/ui-player.js`: renderização da interface e interação com o jogador.
 - `js/ui-gm.js`: painel, cards de agentes e log de rolagens do Mestre.
 - `mestre.html`: interface do Painel do Mestre.

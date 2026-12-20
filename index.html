@@ -399,11 +399,12 @@
         <section class="roll-history-panel" aria-label="Registro de rolagens">
           <div class="roll-history-index">
             <p class="eyebrow">06 // REGISTRO</p>
-            <p class="eyebrow">SESSÃO ATUAL</p>
+            <p class="eyebrow">FICHA ATUAL</p>
           </div>
           <h2>Últimas rolagens</h2>
           <div class="roll-history-rule" aria-hidden="true"></div>
-          <p class="roll-history-empty" role="status">Nenhuma rolagem nesta sessão.</p>
+          <p id="roll-history-empty" class="roll-history-empty" role="status">Nenhuma rolagem nesta ficha.</p>
+          <ol id="roll-history-list" class="roll-history-list" aria-live="polite" aria-relevant="additions"></ol>
         </section>
       </section>
     </main>

@@ -5,6 +5,11 @@ import {
   calculateDodgeDefense,
   calculateSkillBonus,
 } from "./rules.js";
+import {
+  loadRollHistory,
+  MAX_ROLL_HISTORY_ENTRIES,
+  saveRollHistory,
+} from "./roll-history.js";
 import { initGM } from "./sync.js";
 
 const cardsElement = document.querySelector("#gm-agent-cards");
@@ -12,8 +17,6 @@ const rollLogElement = document.querySelector("#gm-roll-log");
 const inspectDialog = document.querySelector("#gm-inspect-dialog");
 const inspectContent = document.querySelector("#gm-inspect-content");
 const inspectTitle = document.querySelector("#gm-inspect-title");
-const MAX_ROLL_LOG_ENTRIES = 30;
-
 let gmSession = null;
 let activeSheets = [];
 let rollLog = [];
@@ -54,6 +57,13 @@ function showToast(message, type = "success") {
     toast.remove();
     toastTimer = null;
   }, 3000);
+}
+
+try {
+  rollLog = loadRollHistory();
+} catch (error) {
+  const detail = error instanceof Error ? error.message : "Erro inesperado.";
+  showToast(`Não foi possível carregar o histórico de rolagens: ${detail}`, "error");
 }
 
 function classNameFor(sheet) {
@@ -434,8 +444,14 @@ function handleRoll(payload) {
       ? payload.timestamp
       : new Date().toISOString(),
   });
-  rollLog = rollLog.slice(0, MAX_ROLL_LOG_ENTRIES);
+  rollLog = rollLog.slice(0, MAX_ROLL_HISTORY_ENTRIES);
   renderRollLog();
+  try {
+    saveRollHistory(rollLog);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "Erro inesperado.";
+    showToast(`Rolagem recebida, mas não foi possível salvar o histórico: ${detail}`, "error");
+  }
 }
 
 function updateRoomStatus({ state, roomId = "", connectedCount = 0, message = "" }) {

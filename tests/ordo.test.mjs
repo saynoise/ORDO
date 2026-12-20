@@ -16,6 +16,12 @@ import {
   sendRitualRollToDiscord,
 } from "../js/discord.js";
 import { connectToGM, generateRoomCode, initGM } from "../js/sync.js";
+import {
+  loadRollHistory,
+  MAX_ROLL_HISTORY_ENTRIES,
+  PLAYER_ROLL_HISTORY_KEY_PREFIX,
+  saveRollHistory,
+} from "../js/roll-history.js";
 
 const baseSheet = {
   classId: "combatente",
@@ -389,6 +395,59 @@ test("sync.js envia ficha ativa e rolagens, com debounce e desconexão", async (
   assert.equal(unsubscribed, true);
   assert.equal(statuses.at(-1).state, "disconnected");
   assert.equal(session.sendRoll({ testName: "Fortitude" }), false);
+});
+
+test("roll-history.js salva e recupera as 30 rolagens mais recentes", () => {
+  const values = new Map();
+  const storage = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  };
+  const history = Array.from({ length: MAX_ROLL_HISTORY_ENTRIES + 2 }, (_, index) => ({
+    testName: `Rolagem ${index}`,
+    timestamp: new Date(2026, 0, index + 1).toISOString(),
+  })).reverse();
+
+  saveRollHistory(history, storage);
+
+  const loaded = loadRollHistory(storage);
+  assert.equal(loaded.length, MAX_ROLL_HISTORY_ENTRIES);
+  assert.equal(loaded[0].testName, "Rolagem 31");
+  assert.equal(loaded.at(-1).testName, "Rolagem 2");
+});
+
+test("roll-history.js ignora entradas inválidas sem descartar rolagens válidas", () => {
+  const storage = {
+    getItem: () => JSON.stringify([
+      { testName: "Fortitude", timestamp: "2026-01-01T10:00:00.000Z" },
+      { testName: "Inválida", timestamp: "data inválida" },
+      null,
+    ]),
+  };
+
+  assert.deepEqual(loadRollHistory(storage), [
+    { testName: "Fortitude", timestamp: "2026-01-01T10:00:00.000Z" },
+  ]);
+});
+
+test("roll-history.js mantém históricos separados por ficha do jogador", () => {
+  const values = new Map();
+  const storage = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  };
+  const firstSheetKey = `${PLAYER_ROLL_HISTORY_KEY_PREFIX}sheet-1`;
+  const secondSheetKey = `${PLAYER_ROLL_HISTORY_KEY_PREFIX}sheet-2`;
+  const firstRoll = {
+    testName: "Fortitude",
+    summary: "d20 15 = 15",
+    timestamp: "2026-01-01T10:00:00.000Z",
+  };
+
+  saveRollHistory([firstRoll], storage, firstSheetKey);
+
+  assert.deepEqual(loadRollHistory(storage, firstSheetKey), [firstRoll]);
+  assert.deepEqual(loadRollHistory(storage, secondSheetKey), []);
 });
 
 test("state.js migra, persiste, alterna, duplica, exclui e importa fichas", async () => {

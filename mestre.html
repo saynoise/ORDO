@@ -3,25 +3,33 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#0b0d12">
+    <meta name="theme-color" content="#101116">
     <meta
       name="description"
       content="Painel do Mestre para acompanhar agentes e rolagens em tempo real."
     >
     <title>ORDO // Painel do Mestre</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    >
     <link rel="stylesheet" href="css/style.css">
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
     <script type="module" src="js/ui-gm.js"></script>
   </head>
-  <body>
+  <body class="gm-page">
     <header class="topbar gm-topbar">
-      <a class="brand" href="index.html" aria-label="ORDO, ficha do agente">
-        <span class="brand-mark" aria-hidden="true">O</span>
-        <span class="brand-copy">
-          <strong>ORDO</strong>
-          <span>REALITAS // MESTRE</span>
-        </span>
-      </a>
+      <div class="topbar-identity">
+        <a class="brand" href="index.html" aria-label="ORDO, ficha do agente">
+          <span class="brand-mark" aria-hidden="true">
+            <img src="assets/figma/ordo-mark.svg" alt="">
+          </span>
+          <span class="brand-copy"><strong>ORDO</strong></span>
+        </a>
+        <p class="active-sheet-summary" aria-live="polite">Mesa · Painel do Mestre</p>
+      </div>
       <div class="gm-topbar-actions">
         <div class="gm-room" id="gm-room" hidden>
           <span class="eyebrow">CÓDIGO DA SALA</span>
@@ -35,6 +43,21 @@
         <button id="gm-open-room" class="button button-primary" type="button">Abrir Sala</button>
       </div>
     </header>
+
+    <section class="dossier-cover" aria-label="Identificação do painel do mestre">
+      <div class="dossier-copy">
+        <p class="dossier-eyebrow">▰ ORDO REALITAS / OPERADOR DE MESA</p>
+        <h1>Painel do Mestre</h1>
+        <p class="dossier-reference">CENTRAL OR–024 / AGENTES EM CAMPO</p>
+      </div>
+      <div class="dossier-seal">
+        <div class="dossier-classification">
+          <span>ACESSO RESTRITO</span>
+          <p>MESA 04 / TEMPO REAL</p>
+        </div>
+        <img src="assets/figma/dossier-radar.svg" alt="" aria-hidden="true">
+      </div>
+    </section>
 
     <main class="gm-workspace">
       <section class="panel gm-agents-panel" aria-labelledby="gm-agents-heading">
