@@ -152,7 +152,9 @@ let queuedToast = null;
 let attributesEditing = false;
 let vitalBonusesEditing = false;
 let editingEntry = null;
-const collapsedRituals = new Set();
+const expandedRituals = new Set();
+const collapsedAbilities = new Set();
+const collapsedAttacks = new Set();
 const toastTimers = new WeakMap();
 
 function assertRecord(value, label) {
@@ -1577,6 +1579,37 @@ function renderInventory(entries) {
   }
 }
 
+function configureCollapsibleEntry(
+  toggle,
+  content,
+  id,
+  stateOverrides,
+  name,
+  defaultExpanded = true,
+) {
+  const isExpanded = stateOverrides.has(id) ? !defaultExpanded : defaultExpanded;
+  content.hidden = !isExpanded;
+  toggle.setAttribute("aria-expanded", String(isExpanded));
+  toggle.setAttribute(
+    "aria-label",
+    `${isExpanded ? "Recolher" : "Expandir"} ${name}`,
+  );
+  toggle.addEventListener("click", () => {
+    const nextExpanded = content.hidden;
+    content.hidden = !nextExpanded;
+    toggle.setAttribute("aria-expanded", String(nextExpanded));
+    toggle.setAttribute(
+      "aria-label",
+      `${nextExpanded ? "Recolher" : "Expandir"} ${name}`,
+    );
+    if (nextExpanded === defaultExpanded) {
+      stateOverrides.delete(id);
+    } else {
+      stateOverrides.add(id);
+    }
+  });
+}
+
 function renderRituals(rituals, sheet) {
   document.querySelector("#ritual-dt").textContent = String(calculateRitualDT(sheet));
   ritualsList.replaceChildren();
@@ -1586,19 +1619,55 @@ function renderRituals(rituals, sheet) {
   }
 
   for (const ritual of rituals) {
-    const item = document.createElement("details");
+    const item = document.createElement("article");
     item.className = "ritual-item";
-    item.open = !collapsedRituals.has(ritual.id);
-    item.addEventListener("toggle", () => {
-      if (item.open) {
-        collapsedRituals.delete(ritual.id);
+    const heading = createElement("div", "ritual-card-heading");
+    const toggle = createElement("button", "entry-collapse-toggle");
+    toggle.type = "button";
+    toggle.append(createElement("strong", "ritual-card-name", ritual.name));
+    const rolls = createElement("div", "ritual-roll-grid");
+    for (const variant of RITUAL_VARIANTS) {
+      const dice = ritual.rolls[variant.id];
+      const label = variant.id === "normal"
+        ? "Rolar Base"
+        : variant.id === "discente"
+          ? "Rolar Discente"
+          : "Rolar Verdadeiro";
+      const cell = createElement("div", "ritual-roll-cell");
+      cell.append(
+        createElement("span", "ritual-roll-label", variant.id.toUpperCase()),
+      );
+      if (dice.formula) {
+        const roll = createElement("button", "ritual-roll-compact");
+        roll.type = "button";
+        roll.dataset.rollRitual = ritual.id;
+        roll.dataset.ritualVariant = variant.id;
+        roll.setAttribute(
+          "aria-label",
+          `${label} do ritual ${ritual.name}, ${dice.formula}`,
+        );
+        roll.append(createElement("span", "", dice.formula));
+        const rollIcon = document.createElement("img");
+        rollIcon.src = "assets/figma/roll.svg";
+        rollIcon.alt = "";
+        roll.append(rollIcon);
+        cell.append(roll);
       } else {
-        collapsedRituals.add(ritual.id);
+        cell.append(createElement("span", "ritual-roll-empty", "-"));
       }
-    });
+      rolls.append(cell);
+    }
+    heading.append(toggle);
 
-    const summary = createElement("summary", "ritual-summary");
-    const summaryName = createElement("strong", "ritual-title", ritual.name);
+    const content = createElement("div", "ritual-content");
+    configureCollapsibleEntry(
+      toggle,
+      content,
+      ritual.id,
+      expandedRituals,
+      ritual.name,
+      false,
+    );
     const badges = createElement("span", "ritual-summary-badges");
     const element = RITUAL_ELEMENTS.find((entry) => entry.id === ritual.element);
     const elementBadge = createElement(
@@ -1611,9 +1680,8 @@ function renderRituals(rituals, sheet) {
       elementBadge,
       createElement("span", "ritual-circle", `${ritual.circle}º círculo`),
     );
-    summary.append(summaryName, badges);
+    content.append(badges);
 
-    const content = createElement("div", "ritual-content");
     const metadata = createElement("div", "ritual-metadata");
     const ritualMetadata = [
       ["Execução", ritual.execution],
@@ -1640,35 +1708,6 @@ function renderRituals(rituals, sheet) {
       content.append(effect);
     }
 
-    const rolls = createElement("div", "ritual-roll-actions");
-    for (const variant of RITUAL_VARIANTS) {
-      const dice = ritual.rolls[variant.id];
-      if (!dice.formula) {
-        continue;
-      }
-      const label = variant.id === "normal"
-        ? "Rolar Base"
-        : variant.id === "discente"
-          ? "Rolar Discente"
-          : "Rolar Verdadeiro";
-      const roll = createElement(
-        "button",
-        "button button-subtle ritual-roll-button",
-        `${label} · ${dice.formula}`,
-      );
-      roll.type = "button";
-      roll.dataset.rollRitual = ritual.id;
-      roll.dataset.ritualVariant = variant.id;
-      roll.setAttribute(
-        "aria-label",
-        `Rolar ${ritual.name}, forma ${variant.label.toLowerCase()}, ${dice.formula}`,
-      );
-      rolls.append(roll);
-    }
-    if (rolls.childElementCount > 0) {
-      content.append(rolls);
-    }
-
     const actions = createElement("div", "ritual-actions");
     const edit = createElement("button", "button button-subtle entry-edit-button", "Editar");
     edit.type = "button";
@@ -1679,7 +1718,7 @@ function renderRituals(rituals, sheet) {
     remove.dataset.removeRitual = ritual.id;
     actions.append(edit, remove);
     content.append(actions);
-    item.append(summary, content);
+    item.append(heading, rolls, content);
     ritualsList.append(item);
   }
 }
@@ -1693,8 +1732,18 @@ function renderAbilities(abilities) {
 
   for (const ability of abilities) {
     const item = createElement("article", "ability-item");
-    const heading = createElement("div", "ability-heading");
-    heading.append(createElement("h3", "", ability.title));
+    const heading = createElement("div", "entry-card-heading");
+    const toggle = createElement("button", "entry-collapse-toggle");
+    toggle.type = "button";
+    toggle.append(createElement("span", "entry-collapse-title", ability.title));
+    const content = createElement("div", "ability-content");
+    configureCollapsibleEntry(
+      toggle,
+      content,
+      ability.id,
+      collapsedAbilities,
+      ability.title,
+    );
     const actions = createElement("div", "ability-heading-actions");
     const edit = createElement("button", "button button-subtle entry-edit-button", "Editar");
     edit.type = "button";
@@ -1705,8 +1754,9 @@ function renderAbilities(abilities) {
     remove.dataset.removeAbility = ability.id;
     remove.setAttribute("aria-label", `Remover habilidade ${ability.title}`);
     actions.append(edit, remove);
-    heading.append(actions);
-    item.append(heading, createElement("p", "ability-description", ability.description));
+    heading.append(toggle);
+    content.append(actions, createElement("p", "ability-description", ability.description));
+    item.append(heading, content);
     abilitiesList.append(item);
   }
 }
@@ -1721,8 +1771,34 @@ function renderAttacks(attacks) {
   }
 
   for (const [index, attack] of attacks.entries()) {
+    const skill = SKILLS.find(({ id }) => id === attack.skillId);
     const row = createElement("article", "attack-item");
-    const heading = createElement("div", "attack-item-heading");
+    const heading = createElement("div", "entry-card-heading attack-card-heading");
+    const toggle = createElement("button", "entry-collapse-toggle attack-toggle-button");
+    toggle.type = "button";
+    toggle.append(createElement("span", "entry-collapse-title", attack.name));
+    const content = createElement("div", "attack-item-content");
+    configureCollapsibleEntry(
+      toggle,
+      content,
+      attack.id,
+      collapsedAttacks,
+      attack.name,
+    );
+    const roll = createElement("button", "button attack-roll");
+    roll.type = "button";
+    roll.dataset.rollAttack = attack.id;
+    roll.setAttribute(
+      "aria-label",
+      `Rolar ataque ${attack.name} usando ${skill?.nome ?? "Luta"}`,
+    );
+    const rollIcon = document.createElement("img");
+    rollIcon.src = "assets/figma/roll.svg";
+    rollIcon.alt = "";
+    roll.append(rollIcon, document.createTextNode("Rolar"));
+    heading.append(toggle, roll);
+
+    const detailsHeading = createElement("div", "attack-item-heading");
     const kind = createElement("div", "attack-kind");
     kind.append(
       createElement("span", "attack-index", String(index + 1).padStart(2, "0")),
@@ -1742,10 +1818,8 @@ function renderAttacks(attacks) {
     removeIcon.alt = "";
     remove.append(removeIcon);
     actions.append(edit, remove);
-    heading.append(kind, actions);
+    detailsHeading.append(kind, actions);
 
-    const title = createElement("h3", "attack-title", attack.name);
-    const skill = SKILLS.find(({ id }) => id === attack.skillId);
     const attackBonus = attack.attackBonus ?? attack.bonus ?? 0;
     const stats = createElement("div", "attack-stats");
     for (const [label, value] of [
@@ -1769,19 +1843,8 @@ function renderAttacks(attacks) {
       "attack-test-label",
       `${skill?.nome ?? "Luta"} (${skill?.atributoBase ?? "FOR"}) · bônus ${bonus}`,
     ));
-    const roll = createElement("button", "button attack-roll");
-    roll.type = "button";
-    roll.dataset.rollAttack = attack.id;
-    roll.setAttribute(
-      "aria-label",
-      `Rolar ataque ${attack.name} usando ${skill?.nome ?? "Luta"}`,
-    );
-    const rollIcon = document.createElement("img");
-    rollIcon.src = "assets/figma/roll.svg";
-    rollIcon.alt = "";
-    roll.append(rollIcon, document.createTextNode("Rolar"));
-    footer.append(roll);
-    row.append(heading, title, stats, footer);
+    content.append(detailsHeading, stats, footer);
+    row.append(heading, content);
     attacksList.append(row);
   }
 }
@@ -2746,6 +2809,7 @@ function bindAttacks() {
 
     const removeButton = event.target.closest("[data-remove-attack]");
     if (removeButton) {
+      collapsedAttacks.delete(removeButton.dataset.removeAttack);
       const attacks = getState().attacks.filter(
         (attack) => attack.id !== removeButton.dataset.removeAttack,
       );
@@ -2844,7 +2908,7 @@ function bindRituals() {
     const removeButton = event.target.closest("[data-remove-ritual]");
     if (removeButton) {
       const ritualId = removeButton.dataset.removeRitual;
-      collapsedRituals.delete(ritualId);
+      expandedRituals.delete(ritualId);
       const rituals = getState().rituals.filter(
         (ritual) => ritual.id !== ritualId,
       );
@@ -2958,6 +3022,7 @@ function bindAbilities() {
     if (!removeButton) {
       return;
     }
+    collapsedAbilities.delete(removeButton.dataset.removeAbility);
     const abilities = getState().abilities.filter(
       (ability) => ability.id !== removeButton.dataset.removeAbility,
     );

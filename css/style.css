@@ -1246,18 +1246,115 @@ progress::-moz-progress-bar {
   background: rgb(0 0 0 / 11%);
 }
 
-.ritual-summary {
+.ritual-card-heading {
+  display: grid;
+  gap: 8px;
+  padding: 10px 10px 0;
+}
+
+.ritual-card-name {
+  min-width: 0;
+  overflow: hidden;
+  color: #f2f0f2;
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ritual-roll-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  padding: 0 10px 10px;
+}
+
+.ritual-roll-cell {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  padding: 5px 6px;
+  border: 1px solid var(--line);
+  background: #141720;
+}
+
+.ritual-roll-label {
+  overflow: hidden;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ritual-roll-compact {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.ritual-roll-compact img {
+  display: block;
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+}
+
+.ritual-roll-empty {
+  color: var(--faint);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+}
+
+.entry-card-heading {
   display: flex;
+  min-width: 0;
   min-height: 46px;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   padding: 10px 11px;
-  color: var(--text);
-  cursor: pointer;
 }
 
-.ritual-summary::after {
+.entry-collapse-toggle {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.entry-collapse-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry-collapse-toggle::after {
   content: "+";
   flex: 0 0 auto;
   color: var(--red);
@@ -1265,21 +1362,13 @@ progress::-moz-progress-bar {
   font-size: 15px;
 }
 
-.ritual-item[open] > .ritual-summary::after {
+.entry-collapse-toggle[aria-expanded="true"]::after {
   content: "−";
 }
 
-.ritual-summary::-webkit-details-marker {
-  display: none;
-}
-
-.ritual-title {
-  min-width: 0;
-  overflow: hidden;
-  font-size: 12px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.entry-collapse-toggle:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
 }
 
 .ritual-summary-badges {
@@ -1337,6 +1426,12 @@ progress::-moz-progress-bar {
   padding: 0 11px 11px;
 }
 
+.ritual-content[hidden],
+.ability-content[hidden],
+.attack-item-content[hidden] {
+  display: none;
+}
+
 .ritual-metadata {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1385,20 +1480,11 @@ progress::-moz-progress-bar {
   white-space: pre-line;
 }
 
-.ritual-roll-actions,
 .ritual-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 7px;
-}
-
-.ritual-roll-button {
-  min-height: 30px;
-  padding: 0 9px;
-  border-color: rgb(239 82 98 / 24%);
-  color: #ff8290;
-  font-size: 9px;
 }
 
 .ritual-remove {
@@ -1409,21 +1495,13 @@ progress::-moz-progress-bar {
 }
 
 .ability-item {
-  padding: 10px;
+  padding: 0;
 }
 
-.ability-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.ability-content {
+  display: grid;
   gap: 8px;
-}
-
-.ability-heading h3 {
-  min-width: 0;
-  margin: 0;
-  color: var(--text);
-  font-size: 11px;
+  padding: 0 10px 10px;
 }
 
 .entry-edit-dialog {
@@ -1482,7 +1560,7 @@ progress::-moz-progress-bar {
 }
 
 .ability-description {
-  margin: 8px 0 0;
+  margin: 0;
   color: var(--muted);
   font-size: 10px;
   line-height: 1.55;
@@ -1834,15 +1912,19 @@ progress::-moz-progress-bar {
 }
 
 .attack-item {
-  display: flex;
+  display: grid;
   min-width: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 9px;
+  gap: 0;
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: rgb(0 0 0 / 11%);
+}
+
+.attack-item-content {
+  display: grid;
+  gap: 7px;
+  padding: 0 10px 10px;
 }
 
 .attack-item-details {
@@ -4162,10 +4244,15 @@ progress::-moz-progress-bar {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 7px;
-  padding: 9px 10px;
+  padding: 0;
   border: 1px solid #272b36;
   border-radius: 3px;
   background: #0f1117;
+}
+
+.player-page .attack-item-content {
+  gap: 7px;
+  padding: 0 10px 10px;
 }
 
 .player-page .attack-item-heading,
@@ -5157,10 +5244,6 @@ progress::-moz-progress-bar {
 
   .ritual-metadata {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .ritual-summary {
-    align-items: flex-start;
   }
 
   .ritual-summary-badges {
