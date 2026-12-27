@@ -25,7 +25,7 @@ Ficha web estática para organizar personagens de **Ordem Paranormal RPG**. O pr
 - Criação e edição de ataques com fórmula de dano, margem e multiplicador crítico, bônus, tipo, alcance, perícia, atributo de dano e danos extras.
 - Rolagens de ataque com atributo, treinamento e outros bônus da perícia; críticos multiplicam somente os dados de dano base, e os danos extras são rolados separadamente.
 - Resumo dos ataques com perícia, dano, crítico, tipo e alcance; resultados críticos e dano total aparecem na notificação, no Discord e no Painel do Mestre.
-- Cards de ataques, habilidades e rituais podem ser minimizados individualmente.
+- Cards de ataques, habilidades e rituais iniciam minimizados e podem ser expandidos individualmente; o inventário exibe os itens em linhas compactas.
 - Ataques antigos são migrados automaticamente para os novos campos sem perder os dados já salvos.
 - Cadastro de habilidades com título e descrição.
 - Criação e edição de rituais com elemento, círculo, execução, alcance, área, alvo, duração, efeito, resistência e fórmulas para as versões base, discente e verdadeira.

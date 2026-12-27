@@ -1743,6 +1743,7 @@ function renderAbilities(abilities) {
       ability.id,
       collapsedAbilities,
       ability.title,
+      false,
     );
     const actions = createElement("div", "ability-heading-actions");
     const edit = createElement("button", "button button-subtle entry-edit-button", "Editar");
@@ -1784,6 +1785,7 @@ function renderAttacks(attacks) {
       attack.id,
       collapsedAttacks,
       attack.name,
+      false,
     );
     const roll = createElement("button", "button attack-roll");
     roll.type = "button";
